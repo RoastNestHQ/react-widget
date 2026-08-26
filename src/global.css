@@ -26,6 +26,7 @@
 	}
 }
 
-* {
+:where([class*="rrn-"], [class*="rrn_"]),
+:where([class*="rrn-"], [class*="rrn_"]) * {
 	box-sizing: border-box;
 }

@@ -105,7 +105,7 @@
 }
 .rrn-referral-stage-active .rrn-referral-stage-indicator {
   background: #3b82f6;
-  animation: pulse 1.5s infinite;
+  animation: rrn-pulse 1.5s infinite;
 }
 
 .rrn-referral-stage-complete {
@@ -204,7 +204,7 @@
   text-align: center;
 }
 
-@keyframes pulse {
+@keyframes rrn-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); }
   50%       { box-shadow: 0 0 0 8px rgba(59,130,246,0); }
 }

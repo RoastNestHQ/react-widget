@@ -53,7 +53,7 @@ const Textarea: React.FC<TextareaProps> = ({
             onChange={onChange}
             required={required}
             placeholder={placeholder}
-            className={clsx("auto-grow-textarea", className)}
+            className={clsx("rrn-auto-grow-textarea", className)}
         />
     );
 };
