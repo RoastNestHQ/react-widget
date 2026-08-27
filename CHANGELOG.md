@@ -5,6 +5,22 @@ All notable changes to `@roastnest/react` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.13] - 2026-08-27
+
+### Changed
+- **Screenshot uploads now run concurrently.** `sendFeedback()` awaited each upload inside a sequential `for...of` loop, so every screenshot waited out the previous one's full round trip. They are independent requests, so they now go out together via `Promise.all` (order preserved). Measured against a latency-simulating harness with two screenshots: **988ms → 677ms at 300ms RTT**, 565ms → 365ms at 150ms, 221ms → 161ms at 50ms.
+
+### Fixed
+- **A malformed screenshot no longer orphans an already-uploaded one.** Blob validation ran inside the upload loop, so an invalid or empty second screenshot threw only after the first had already been stored in S3, leaving it in the bucket with nothing referencing it. All blobs are validated before any upload starts.
+
+## [1.1.12] - 2026-08-27
+
+### Fixed
+- **Critical: screenshot uploads failed on any site with a strict Content-Security-Policy.** The widget PUT the image directly to a presigned `*.s3.amazonaws.com` URL, which is a second origin the embedding site must list in its CSP `connect-src` - and one no integrator could anticipate, since it appears nowhere in the install snippet and only materializes inside a signed URL at runtime. Browsers blocked the upload (`Refused to connect because it violates the document's Content Security Policy`), and because the feedback flow uploads screenshots *before* submitting, this failed the entire submission - including plain-text feedback - with a generic "Failed to submit message". The widget now POSTs the image to `POST /api/widget/v1/upload-screenshot` and the backend forwards it to S3, so all traffic stays on the API origin integrators already allow. `getPreSignedUrl()`/`uploadImageToS3()` are gone; the two requests per screenshot (plus a CORS preflight) are now one.
+
+### Changed
+- **4xx responses are no longer retried.** `retry()` treated every failure as transient and slept 3s between 3 attempts, so a deterministic rejection (bad site code, oversized image) left the user watching a spinner for ~6 seconds before the error toast. Deterministic failures now surface immediately; 5xx and network faults still retry.
+
 ## [1.1.10] - 2026-08-02
 
 ### Fixed

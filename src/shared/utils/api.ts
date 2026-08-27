@@ -12,11 +12,6 @@ const widgetAPI = config.widgetAPI;
 // the second caller just awaits the same in-flight/resolved promise.
 const configRequestCache = new Map<string, Promise<unknown>>();
 
-interface UploadImageToS3Props {
-	uploadURL: string; // Pre-signed URL for S3 upload
-	imageBlob: Blob | null; // Image blob to be uploaded
-}
-
 interface FeedbackToDBProps {
 	user?: User; // Optional user data for tracking or rewards
 	message: string; // Message to be sent
@@ -52,6 +47,8 @@ class ApiInstance {
 				return await fn(attempt, retries);
 			} catch (error) {
 				attempt++;
+				// Deterministic failures opt out - see uploadScreenshot.
+				if ((error as { noRetry?: boolean })?.noRetry) throw error;
 				if (attempt >= retries) throw error;
 				await new Promise((resolve) => setTimeout(resolve, delayMs));
 			}
@@ -59,51 +56,44 @@ class ApiInstance {
 		throw new Error("Unexpected error in retry function");
 	}
 
-	private async getPreSignedUrl(type: string) {
-		return this.retry(async (_attempt) => {
-			const contentType = "image/png";
-			const fileName = `${type}.png`;
+	/**
+	 * Uploads the screenshot through the API rather than PUTting it straight
+	 * to a presigned S3 URL. The bytes cost an extra hop, but s3.amazonaws.com
+	 * is a second origin the embedding site would have to allow in its CSP
+	 * `connect-src` - and nothing in the install snippet tells them it exists,
+	 * since it only appears inside a signed URL at runtime. Sites with a
+	 * strict CSP silently failed every upload. `widgetAPI`'s origin is one
+	 * they must already allow for the widget to work at all.
+	 */
+	private async uploadScreenshot(type: ScreenshotType, imageBlob: Blob) {
+		return this.retry(async () => {
+			const response = await fetch(
+				`${widgetAPI}/v1/upload-screenshot?type=${encodeURIComponent(type)}`,
+				{
+					method: "POST",
+					headers: {
+						"X-Site-Code": this.siteId,
+						"Content-Type": "image/png",
+					},
+					body: imageBlob,
+				}
+			);
 
-			const response = await fetch(widgetAPI + "/v1/get-upload-url", {
-				method: "POST",
-				headers: {
-					"X-Site-Code": this.siteId,
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({
-					contentType,
-					fileName,
-				}),
-			});
-
-			if (!response.ok) throw new Error("Error getting pre-signed URL");
+			// 4xx is a deterministic rejection (bad site code, oversized or
+			// malformed image) - retrying just makes the user wait 3s per
+			// attempt for the same answer. Only 5xx and network faults are
+			// worth another try.
+			if (!response.ok) {
+				const error = new Error(`Screenshot upload failed (${response.status})`);
+				if (response.status >= 400 && response.status < 500) {
+					(error as Error & { noRetry?: boolean }).noRetry = true;
+				}
+				throw error;
+			}
 
 			const parsedResponse = await response.json();
-			devLog("API", "POST /v1/get-upload-url response", parsedResponse);
-			return {
-				uploadURL: parsedResponse.url,
-				imageKey: parsedResponse.key,
-			};
-		});
-	}
-
-	private async uploadImageToS3(props: UploadImageToS3Props) {
-		return this.retry(async () => {
-			const { uploadURL, imageBlob } = props;
-
-			if (!uploadURL || !imageBlob) throw new Error("uploadURL and imageBlob are required");
-
-			const response = await fetch(uploadURL, {
-				headers: { "Content-Type": "image/png" },
-				redirect: "follow",
-				body: imageBlob,
-				method: "PUT",
-			});
-
-			if (!response.ok) throw new Error("Error uploading image");
-
-			devLog("API", "PUT S3 upload response", { status: response.status, ok: response.ok });
-			return response;
+			devLog("API", "POST /v1/upload-screenshot response", parsedResponse);
+			return { imageKey: parsedResponse.key as string };
 		});
 	}
 
@@ -187,30 +177,31 @@ class ApiInstance {
 
 	async sendFeedback({ message, user, screenshotBlobs }: SendFeedbackProps) {
 		try {
-			let screenshots = [];
-
 			if (!message || !screenshotBlobs || screenshotBlobs.length === 0) {
 				throw new Error("Message and screenshot blobs are required");
 			}
 
-			for (const screenshot of screenshotBlobs) {
-				// Validate screenshot
-				if (!screenshot.blob || !screenshot.type) continue;
+			const pending = screenshotBlobs.filter((s) => s.blob && s.type);
+
+			// Validate everything before uploading anything. Doing this inside
+			// the upload loop meant a bad second screenshot threw only after the
+			// first had already been stored, orphaning it in the bucket.
+			for (const screenshot of pending) {
 				if (!(screenshot.blob instanceof Blob)) throw new Error("Invalid screenshot blob");
 				if (screenshot.blob.size === 0) throw new Error("Screenshot blob is empty");
-
-				// Get pre-signed URL for S3 upload
-				const { uploadURL, imageKey } = await this.getPreSignedUrl(screenshot.type);
-
-				// Upload the image to S3
-				await this.uploadImageToS3({ uploadURL, imageBlob: screenshot.blob });
-
-				// Add the screenshot data to the array
-				screenshots.push({
-					type: screenshot.type,
-					key: imageKey,
-				});
 			}
+
+			// Uploads run concurrently - they are independent, and a sequential
+			// await made each screenshot wait out the previous one's full round
+			// trip. Promise.all preserves order, so `screenshots` still matches
+			// the order the widget captured them in.
+			const screenshots = await Promise.all(
+				pending.map(async (screenshot) => {
+					// Upload through the API, which forwards to S3 server-side
+					const { imageKey } = await this.uploadScreenshot(screenshot.type, screenshot.blob);
+					return { type: screenshot.type, key: imageKey };
+				})
+			);
 
 			// Submit the feedback to the database
 			const response = await this.submitFeedbackToDB({ message, user, screenshots });

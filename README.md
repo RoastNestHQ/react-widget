@@ -49,6 +49,16 @@ or
 yarn add @roastnest/react
 ```
 
+### Content Security Policy
+
+If your site sends a `Content-Security-Policy` header, allow the Roastnest API in `connect-src` — the widget cannot reach it otherwise, and feedback submission will fail:
+
+```
+connect-src 'self' https://api.roastnest.com;
+```
+
+That single origin covers everything the widget does, including screenshot uploads. No S3 or CDN origin is required.
+
 ---
 
 ## Getting Started
