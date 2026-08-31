@@ -26,9 +26,9 @@ const INITIAL_STAGES: LifecycleStage[] = [
   {
     id: 4,
     title: "Qualifying Action",
-    description: "Friend signs up. SDK fires trackConversion()",
+    description: "Friend signs up. SDK fires track.signup()",
     status: "pending",
-    payload: { snippet: "Roastnest.referral.trackConversion({ event: 'signup' })" }
+    payload: { snippet: "const { track } = useReferral();\ntrack.signup();" }
   },
   {
     id: 5,

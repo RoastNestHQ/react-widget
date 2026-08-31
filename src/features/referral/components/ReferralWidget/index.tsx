@@ -162,8 +162,11 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 					} else {
 						url.searchParams.set("ref", finalCode);
 						if (finalReferrerIdentity) {
-							url.searchParams.set("refId", finalReferrerIdentity.id);
-							url.searchParams.set("refName", finalReferrerIdentity.name);
+							// id and name are both optional now - an integrator may
+							// identify by user id alone, or by email alone - so each
+							// param is only appended when it has a value.
+							if (finalReferrerIdentity.id) url.searchParams.set("refId", finalReferrerIdentity.id);
+							if (finalReferrerIdentity.name) url.searchParams.set("refName", finalReferrerIdentity.name);
 							if (finalReferrerIdentity.email) url.searchParams.set("refEmail", finalReferrerIdentity.email);
 							if (finalReferrerIdentity.phone) url.searchParams.set("refPhone", finalReferrerIdentity.phone);
 						}

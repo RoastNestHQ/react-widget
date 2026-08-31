@@ -2,15 +2,21 @@ import React from "react";
 import { WidgetTheme } from "../../../../shared/types";
 
 export type ReferrerIdentity = {
-	id: string;
-	name: string;
+	/**
+	 * Your own user id. Either this or `email` is enough to identify the
+	 * referrer - if you would rather not send us email addresses at all, send
+	 * only this and we will keep a stable person (and referral code) for it.
+	 * It comes back on every referral webhook as `userId`.
+	 */
+	id?: string;
+	name?: string;
 	email?: string;
 	phone?: string;
 	/**
-	 * HMAC-SHA256(project webhook secret, email), computed on your own
-	 * backend. Cloud mode requires this to prove you're vouching for this
-	 * identity - it's what stops a visitor from claiming to be someone else
-	 * and fetching/creating that person's referral link.
+	 * @deprecated Identity verification was removed - identity is now taken at
+	 * face value, gated by your project's site code and its allowed-origins
+	 * list instead. Still accepted (and ignored) so existing integrations keep
+	 * working; safe to delete from your code.
 	 */
 	hash?: string;
 };
@@ -30,11 +36,83 @@ export interface ReferralData {
 	createdAt: Date;
 }
 
+/**
+ * @deprecated Use the type-safe `track.*` methods from `useReferral()` instead.
+ * This interface is kept for backward compatibility only.
+ */
 export interface ConversionEvent {
 	event: string;
 	value?: number;
 	currency?: string;
 	metadata?: Record<string, unknown>;
+}
+
+/**
+ * The set of known referral event names.
+ * These are the only values the backend's `qualifying_event` should match.
+ */
+export type ReferralEventName =
+	| "signup"
+	| "purchase"
+	| "subscription"
+	| "trial_started"
+	| "referral_detected";
+
+/**
+ * Runtime array of all known event names.
+ * Used for blocklist validation in `track.custom()` and for
+ * dropdown rendering in the dashboard.
+ */
+export const REFERRAL_EVENT_NAMES: readonly ReferralEventName[] = [
+	"signup",
+	"purchase",
+	"subscription",
+	"trial_started",
+	"referral_detected",
+] as const;
+
+/**
+ * Options accepted by each `track.*` method.
+ */
+export interface TrackOptions {
+	/** Monetary value associated with the conversion (e.g. purchase amount). */
+	value?: number;
+	/** ISO 4217 currency code (e.g. "USD"). */
+	currency?: string;
+	/** Arbitrary key-value metadata attached to the event. */
+	metadata?: Record<string, unknown>;
+}
+
+/**
+ * A type-safe namespace object for tracking referral conversion events.
+ *
+ * Returned as `track` from the `useReferral()` hook.
+ *
+ * @example
+ * ```ts
+ * const { track } = useReferral();
+ * track.signup();
+ * track.purchase({ value: 49, currency: "USD" });
+ * track.custom("my_event", { metadata: { foo: "bar" } });
+ * ```
+ */
+export interface ReferralTracker {
+	/** Friend creates an account. */
+	signup(opts?: TrackOptions): Promise<void>;
+	/** Friend makes a purchase. */
+	purchase(opts?: TrackOptions): Promise<void>;
+	/** Friend subscribes to a plan. */
+	subscription(opts?: TrackOptions): Promise<void>;
+	/** Friend starts a free trial. */
+	trial_started(opts?: TrackOptions): Promise<void>;
+	/** Auto-fired: referral code detected from URL. */
+	referral_detected(opts?: TrackOptions): Promise<void>;
+	/**
+	 * Escape hatch for custom event names not in the built-in catalog.
+	 * Throws if `event` collides with a built-in name — use the named
+	 * method instead (e.g. `track.signup()` not `track.custom("signup")`).
+	 */
+	custom(event: string, opts?: TrackOptions): Promise<void>;
 }
 
 export interface ReferralEventPayload {

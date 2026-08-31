@@ -190,18 +190,28 @@ import React, { useEffect } from "react";
 import { useReferral } from "@roastnest/react";
 
 export function SignupSuccessPage() {
-  const { trackConversion, referralCode, hasReferral } = useReferral();
+  const { track, referralCode, hasReferral } = useReferral();
 
   useEffect(() => {
     if (hasReferral) {
-      // Trigger a conversion event
-      trackConversion({ event: "signup" });
+      // Type-safe conversion tracking
+      track.signup();
     }
   }, [hasReferral]);
 
   return <h1>Thank you for signing up! (Referral Code Detected: {referralCode})</h1>;
 }
 ```
+
+The `track` namespace provides built-in methods for common events:
+
+| Method | Description |
+|---|---|
+| `track.signup()` | Friend creates an account |
+| `track.purchase({ value, currency })` | Friend makes a purchase |
+| `track.subscription()` | Friend subscribes to a plan |
+| `track.trial_started()` | Friend starts a free trial |
+| `track.custom(name, opts?)` | Escape hatch for custom event names |
 
 ### Referral Lifecycle Visualizer
 The SDK contains a built-in visualizer to simulate and test your referral lifecycle stages (Shared -> Clicked -> Saved -> Action -> Attributed -> Reward Approved).

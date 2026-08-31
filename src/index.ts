@@ -16,6 +16,7 @@ export {
 	useReferralWidget,
 	useReferralLifecycle,
 	ReferralAPI,
+	REFERRAL_EVENT_NAMES,
 } from "./features/referral";
 export type {
 	ReferralConfig,
@@ -25,6 +26,9 @@ export type {
 	LifecycleStage,
 	ReferralEventPayload,
 	ReferralWidgetProps,
+	TrackOptions,
+	ReferralTracker,
+	ReferralEventName,
 } from "./features/referral";
 
 // Feedback exports

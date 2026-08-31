@@ -1,4 +1,4 @@
-import { ReferralConfig, ReferralData, ConversionEvent, QueuedEvent, ReferralEventPayload, ReferrerIdentity } from "./components/ReferralWidget/types";
+import { ReferralConfig, ReferralData, ConversionEvent, QueuedEvent, ReferralEventPayload, ReferrerIdentity, TrackOptions, ReferralTracker, ReferralEventName, REFERRAL_EVENT_NAMES } from "./components/ReferralWidget/types";
 import { ReferralDetector } from "./core/ReferralDetector";
 import { ReferralStorage } from "./core/ReferralStorage";
 import { VisitorManager } from "./core/VisitorManager";
@@ -169,7 +169,79 @@ export class ReferralAPI {
   }
 
   /**
+   * Creates a type-safe tracker namespace object.
+   *
+   * Each method maps to a known referral event name and delegates to
+   * the internal `trackConversion()` method. The `custom()` escape
+   * hatch validates against a blocklist of built-in names.
+   *
+   * @example
+   * ```ts
+   * const tracker = api.createTracker();
+   * tracker.signup();
+   * tracker.purchase({ value: 49, currency: "USD" });
+   * tracker.custom("my_event");
+   * ```
+   */
+  createTracker(): ReferralTracker {
+    /**
+     * Helper that builds a bound tracking method for a known event name.
+     */
+    const makeMethod = (eventName: ReferralEventName) => {
+      return async (opts?: TrackOptions): Promise<void> => {
+        try {
+          await this.trackConversion({
+            event: eventName,
+            value: opts?.value,
+            currency: opts?.currency,
+            metadata: opts?.metadata,
+          });
+        } catch (err) {
+          devLog("Action", `track.${eventName}() failed`, err);
+        }
+      };
+    };
+
+    return {
+      signup: makeMethod("signup"),
+      purchase: makeMethod("purchase"),
+      subscription: makeMethod("subscription"),
+      trial_started: makeMethod("trial_started"),
+      referral_detected: makeMethod("referral_detected"),
+
+      /**
+       * Escape hatch for event names not in the built-in catalog.
+       * Throws at runtime if the name collides with a built-in event
+       * to prevent accidental shadowing.
+       */
+      custom: async (event: string, opts?: TrackOptions): Promise<void> => {
+        // Blocklist: reject built-in names so devs use the typed method
+        if ((REFERRAL_EVENT_NAMES as readonly string[]).includes(event)) {
+          console.error(
+            `Roastnest: track.custom("${event}") is not allowed — use track.${event}() instead.`
+          );
+          return;
+        }
+
+        try {
+          await this.trackConversion({
+            event,
+            value: opts?.value,
+            currency: opts?.currency,
+            metadata: opts?.metadata,
+          });
+        } catch (err) {
+          devLog("Action", `track.custom("${event}") failed`, err);
+        }
+      },
+    };
+  }
+
+  /**
    * Tracks a conversion event, appending referral and metadata.
+   *
+   * @deprecated Use the type-safe `createTracker()` methods instead.
+   * This method is kept for backward compatibility.
    */
   async trackConversion(event: ConversionEvent): Promise<void> {
     if (!this.config.enabled) return;

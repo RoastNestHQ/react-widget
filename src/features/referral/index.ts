@@ -19,4 +19,10 @@ export type {
   QueuedEvent,
   LifecycleStage,
   ReferralEventPayload,
+  TrackOptions,
+  ReferralTracker,
+  ReferralEventName,
 } from "./components/ReferralWidget/types";
+
+// Runtime constants
+export { REFERRAL_EVENT_NAMES } from "./components/ReferralWidget/types";
