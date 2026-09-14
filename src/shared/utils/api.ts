@@ -1,7 +1,7 @@
 import { ScreenshotBlobs, ScreenshotType, User } from "../types";
-import * as device from "react-device-detect";
 import PersonManager from "../../core/PersonManager";
 import config from "../../core/config/config";
+import { buildClientMetadata } from "./metadata";
 import { devLog } from "./devLog";
 
 const widgetAPI = config.widgetAPI;
@@ -12,13 +12,37 @@ const widgetAPI = config.widgetAPI;
 // the second caller just awaits the same in-flight/resolved promise.
 const configRequestCache = new Map<string, Promise<unknown>>();
 
+type WidgetConfigResponse = {
+	feedback?: unknown;
+	referral?: unknown;
+	/** Rating configs keyed by ratingKey. */
+	rating?: Record<string, unknown>;
+	theme?: unknown;
+};
+
+export type FeedbackSource = "element-picker" | "modal";
+
 interface FeedbackToDBProps {
 	user?: User; // Optional user data for tracking or rewards
+	source: FeedbackSource; // Which widget sent it
 	message: string; // Message to be sent
 	screenshots: Array<{
-		// Array of screenshots
-		type: ScreenshotType;
-		key: string; // Key of the screenshot in S3
+		// Screenshots and (from the feedback modal) screen recordings
+		type: ScreenshotType | "screen-recording";
+		key: string; // Key of the file in S3
+		mimeType?: string; // recordings only
+		durationMs?: number; // recordings only
+	}>;
+}
+
+interface SendFeedbackWithAttachmentsProps {
+	message: string;
+	user?: User;
+	attachments: Array<{
+		type: ScreenshotType | "screen-recording";
+		blob: Blob;
+		mimeType: string;
+		durationMs?: number;
 	}>;
 }
 
@@ -26,6 +50,69 @@ interface SendFeedbackProps {
 	message: string; // Message to be sent
 	user?: User; // Optional user data for tracking or rewards
 	screenshotBlobs: ScreenshotBlobs; // Array of screenshot blobs
+}
+
+export interface SubmitRatingPayload {
+	clientRatingId: string;
+	ratingKey: string;
+	variant: string;
+	value: number;
+	scale: { min: number; max: number };
+	subject?: { type: string; id: string; metadata?: Record<string, unknown> };
+	comment?: string;
+	trigger: string;
+	visitorId: string;
+	cooldownDays?: number;
+	user?: User;
+}
+
+export interface SubmitRatingResponse {
+	rating: {
+		ratingId: string;
+		ratingKey: string;
+		value: number;
+		comment: string | null;
+		createdAt: string;
+	};
+	duplicate: boolean;
+	person?: { id: string; hasEmail: boolean };
+}
+
+/**
+ * `setUser`'s `id` is the host app's own user id. The API calls that
+ * `userId` - its `id` field is RoastNest's person id (a uuid) - so sending
+ * it as `id` failed validation for any non-uuid id.
+ */
+function toApiUser(user: User) {
+	const { id, ...rest } = user;
+	return { ...rest, ...(id && { userId: id }) };
+}
+
+/**
+ * Which identity to send with a feedback. A person RoastNest already handed
+ * back (and who has an email on file) wins; otherwise the host's `setUser`
+ * data is sent only when it carries an email.
+ */
+function resolveUserPayload(user?: User) {
+	const person = new PersonManager().getDetails();
+
+	if (person?.id && person.hasEmail) return person;
+	if (user?.email) return toApiUser(user);
+	return undefined;
+}
+
+/**
+ * Identity for a rating. Unlike feedback, an email isn't needed: a user id
+ * from `setUser` (or the person RoastNest handed back earlier) is enough, so
+ * those raters don't show up as anonymous.
+ */
+function resolveRatingUserPayload(user?: User) {
+	const person = new PersonManager().getDetails();
+	const payload = {
+		...(person?.id && { id: person.id }),
+		...(user && toApiUser(user)),
+	};
+	return Object.keys(payload).length > 0 ? payload : undefined;
 }
 
 class ApiInstance {
@@ -99,20 +186,9 @@ class ApiInstance {
 
 	private async submitFeedbackToDB(props: FeedbackToDBProps) {
 		return this.retry(async (_attempt, _retries) => {
-			const { message, screenshots, user } = props;
-
-			let userData = undefined;
+			const { message, screenshots, user, source } = props;
 
 			const personManager = new PersonManager();
-			const person = personManager.getDetails();
-
-			if (person?.id && person.hasEmail) {
-				userData = person;
-			} else if (person?.id && !person.hasEmail && user?.email) {
-				userData = user;
-			} else if (!person?.id && user?.email) {
-				userData = user;
-			}
 
 			const response = await fetch(widgetAPI + "/v2/submit-feedback", {
 				method: "POST",
@@ -122,44 +198,11 @@ class ApiInstance {
 				},
 				body: JSON.stringify({
 					message,
+					source,
 					screenshots,
 					isLastAttempt: _attempt + 1 === _retries,
-					user: userData,
-					metadata: {
-						device: {
-							type: device.deviceType,
-							userAgent: device.getUA,
-						},
-						page: {
-							title: document.title,
-							url: window.location.href,
-						},
-						screen: {
-							width: window.innerWidth,
-							height: window.innerHeight,
-							DPR: window.devicePixelRatio,
-							orientation: window.screen.orientation
-								? window.screen.orientation.type
-								: "unknown",
-						},
-						engine: {
-							name: device.engineName,
-							version: device.engineVersion,
-						},
-						browser: {
-							name: device.browserName,
-							majorVersion: device.browserVersion,
-							fullVersion: device.fullBrowserVersion,
-						},
-						mobile: {
-							model: device.mobileModel,
-							vendor: device.mobileVendor,
-						},
-						os: {
-							name: device.osName,
-							version: device.osVersion,
-						},
-					},
+					user: resolveUserPayload(user),
+					metadata: buildClientMetadata(),
 				}),
 			});
 
@@ -172,6 +215,106 @@ class ApiInstance {
 			personManager.setDetails(responseData.person);
 
 			return responseData;
+		});
+	}
+
+	/** Uploads a screen recording through the API (same CSP reasoning as screenshots). */
+	private async uploadRecording(blob: Blob, mimeType: string) {
+		return this.retry(async () => {
+			const response = await fetch(`${widgetAPI}/v1/upload-recording`, {
+				method: "POST",
+				headers: {
+					"X-Site-Code": this.siteId,
+					"Content-Type": mimeType,
+				},
+				body: blob,
+			});
+
+			if (!response.ok) {
+				const error = new Error(`Recording upload failed (${response.status})`);
+				if (response.status >= 400 && response.status < 500) {
+					(error as Error & { noRetry?: boolean }).noRetry = true;
+				}
+				throw error;
+			}
+
+			const data = await response.json();
+			devLog("API", "POST /v1/upload-recording response", data);
+			return { key: data.key as string };
+		});
+	}
+
+	/**
+	 * Feedback from the feedback modal: message plus any number of screenshots
+	 * and recordings (including none). Uploads run in parallel, then one
+	 * submit-feedback call references them.
+	 */
+	async sendFeedbackWithAttachments({ message, user, attachments }: SendFeedbackWithAttachmentsProps) {
+		try {
+			if (!message) throw new Error("Message is required");
+
+			const uploaded = await Promise.all(
+				attachments.map(async (attachment) => {
+					if (attachment.type === "screen-recording") {
+						const { key } = await this.uploadRecording(attachment.blob, attachment.mimeType);
+						return {
+							type: attachment.type,
+							key,
+							mimeType: attachment.mimeType,
+							...(attachment.durationMs !== undefined && { durationMs: Math.round(attachment.durationMs) }),
+						};
+					}
+					const { imageKey } = await this.uploadScreenshot(attachment.type, attachment.blob);
+					return { type: attachment.type, key: imageKey };
+				}),
+			);
+
+			const response = await this.submitFeedbackToDB({ message, user, screenshots: uploaded, source: "modal" });
+			return { success: true as const, trackingUrl: response.trackingUrl as string | undefined };
+		} catch (error) {
+			devLog("Action", "Feedback submission failed", error);
+			return { success: false as const };
+		}
+	}
+
+	/**
+	 * Submits one rating. Safe to retry: `clientRatingId` is generated once
+	 * per rating on the client, and the server returns the stored row instead
+	 * of inserting a second one when it sees the same id again.
+	 */
+	async submitRating(payload: SubmitRatingPayload): Promise<SubmitRatingResponse> {
+		return this.retry(async () => {
+			const personManager = new PersonManager();
+
+			const response = await fetch(`${widgetAPI}/v1/ratings`, {
+				method: "POST",
+				headers: {
+					"X-Site-Code": this.siteId,
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({
+					...payload,
+					user: resolveRatingUserPayload(payload.user),
+					metadata: buildClientMetadata(),
+				}),
+			});
+
+			if (!response.ok) {
+				const error = new Error(`Rating submission failed (${response.status})`);
+				// Same rule as uploadScreenshot: a 4xx is a validation or auth
+				// answer that won't change on retry.
+				if (response.status >= 400 && response.status < 500) {
+					(error as Error & { noRetry?: boolean }).noRetry = true;
+				}
+				throw error;
+			}
+
+			const data = await response.json();
+			devLog("API", "POST /v1/ratings response", data);
+
+			if (data.person) personManager.setDetails(data.person);
+
+			return data as SubmitRatingResponse;
 		});
 	}
 
@@ -204,7 +347,7 @@ class ApiInstance {
 			);
 
 			// Submit the feedback to the database
-			const response = await this.submitFeedbackToDB({ message, user, screenshots });
+			const response = await this.submitFeedbackToDB({ message, user, screenshots, source: "element-picker" });
 
 			devLog("Action", "Feedback submitted successfully", { trackingUrl: response.trackingUrl });
 			return {
@@ -227,9 +370,9 @@ class ApiInstance {
 	 * ReferralWidget are both mounted, only the first caller actually hits
 	 * the network; the second reuses that same request.
 	 */
-	async getConfig(): Promise<{ feedback?: unknown; referral?: unknown; theme?: unknown }> {
+	async getConfig(): Promise<WidgetConfigResponse> {
 		const cached = configRequestCache.get(this.siteId);
-		if (cached) return cached as Promise<{ feedback?: unknown; referral?: unknown; theme?: unknown }>;
+		if (cached) return cached as Promise<WidgetConfigResponse>;
 
 		const request = this.retry(async () => {
 			const response = await fetch(`${widgetAPI}/v1/config`, {
@@ -252,7 +395,7 @@ class ApiInstance {
 		// rejection.
 		request.catch(() => configRequestCache.delete(this.siteId));
 
-		return request as Promise<{ feedback?: unknown; referral?: unknown; theme?: unknown }>;
+		return request as Promise<WidgetConfigResponse>;
 	}
 
 	/**

@@ -5,6 +5,42 @@ All notable changes to `@roastnest/react` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-09-13
+
+### Added
+- **Rating widget.** Collect `stars`, `range` (1–10), `emotion` or `thumbs` ratings with an optional comment, in three ways that share one engine:
+  - `<Rating ratingKey subject />` inline, e.g. under each AI response (`layout="compact"` for a single row).
+  - `useRating().requestRating({...})` opens a popup after an action and resolves with the result, or `null` if dismissed or already rated. `ratingController.request()` does the same outside React.
+  - `<RatingTrigger ratingKey />` floating button, plus `autoTriggers` rules (pages, visits, time on page) that open the popup on their own.
+- Popup options via `popup`: `position` (center, top, bottom, or any corner), `backdrop` (`dim`, `blur`, or `none` for a non-modal prompt that leaves the page usable), `autoHideMs` (pauses on hover, stops once a value is picked), and `closeOnBackdropClick`. Configurable per key on the dashboard or per `requestRating` call.
+- **Feedback modal** (`<FeedbackModal>`, `useFeedbackModal`, `feedbackModalController`): a simple form with message, optional email and optional attachments - pick an element (same picker and screenshots as `FeedbackWidget`), take a full-page screenshot, or record the screen (with a floating Stop bar, up to 2 minutes by default). Cloud and self-hosted modes; closing keeps the draft. Position, background and close-on-background-click can be set on the dashboard or with the `popup` prop.
+- Screen recordings upload through `POST /api/widget/v1/upload-recording` (WebM/MP4, 25 MB) and are stored with the feedback as `type: "screen-recording"` next to screenshots.
+- **Every widget can be opened from your own button and have its trigger hidden**, the same way:
+  - `ReferralWidget`: new `hideTriggerButton` prop, `useReferralPopup()` hook and `referralController`.
+  - `FeedbackWidget`: `useFeedback()` now works anywhere in the app (not only inside the widget) and gains `openFeedback` / `closeFeedback`; new `feedbackController`.
+  - `FeedbackModal`: `useFeedbackModal()` and `feedbackModalController` gain `toggle` and `setTriggerButtonVisibility`.
+- Feedback now records which widget sent it (`source`: `"element-picker"` or `"modal"`), shown as a badge and filterable in the dashboard, and included in the `feedback.created` webhook.
+- Ratings identify the rater by `setUser`'s `id` alone - an email is no longer needed to avoid showing as anonymous. `User.email` is now optional, and `useRoastnest` (which provides `setUser`) is now exported.
+- **Custom icons in every widget** through an `icons` prop. Each slot takes any React node (SVG, `<img>`, emoji); unset keeps the built-in icon and `null` hides it.
+  - `FeedbackWidget`: `trigger`, `triggerActive`, `success`, `notification.*`, `toast.*`.
+  - `ReferralWidget`: `button`, `close`, `copy`, `share`.
+  - `RatingProvider` / `<Rating>` / `requestRating`: `star`, `thumbUp`, `thumbDown`, `emotions`, `close`, `trigger`.
+- `RatingProvider` (mount once) loads per-key configs from `/v1/config`, keeps one popup open at a time (`queuePolicy`), and accepts `mode="self-hosted"` with `onSubmit`.
+- `useRatingState` exposes the headless engine for custom UIs.
+- Each rating key can be configured on the dashboard; local props still override it per spot.
+- A rating is final once submitted. Each visitor rates a subject once (remembered in `localStorage` and enforced by the server); ratings without a subject use `cooldownDays`. Retries reuse a `clientRatingId`, so a flaky network never saves a rating twice.
+- Keyboard and screen reader support: radio-group semantics with arrow/Home/End keys, a focus-trapped popup that returns focus on close, and live-region success messages.
+
+### Changed
+- `FeedbackWidget` screenshots are taken by a shared helper (`shared/utils/screenshot.ts`) that the feedback modal uses too. Same output; widget UI marked `rrn-global-avoid-element` is now also left out of the full-page shot.
+- The rating popup and the feedback modal share one `Dialog` component (placement, backdrop, focus trap). No change to the rating popup's options.
+- `ReferralWidget`'s `buttonIcon={null}` now hides the button icon instead of falling back to the default one (consistent with the new `icons` slots).
+- Device/page metadata for submissions is built by one shared helper (`shared/utils/metadata.ts`) used by both feedback and ratings. The feedback payload is unchanged.
+
+### Fixed
+- **Feedback failed for apps whose `setUser` id isn't a UUID.** The widget sent the host app's user id as `user.id`, which the API reserves for RoastNest's own person id (a UUID), so validation rejected the whole submission. It is now sent as `userId`.
+- **`FeedbackWidget` crashed when its trigger was hidden and then shown again** (`useFeedback().setTriggerButtonVisibility`): the notification bubble returned before its hooks ran, React threw "Rendered more hooks than expected", and the error boundary hid the whole widget UI.
+
 ## [1.1.13] - 2026-08-27
 
 ### Changed

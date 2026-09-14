@@ -1,0 +1,38 @@
+/* The popup itself is the shared Dialog; these are rating-specific extras. */
+
+/* Leave room for the close button beside the question. */
+.rrn-dialog .rrn-rating-question {
+	padding-right: 32px;
+}
+
+/* Auto-hide countdown: a thin bar that shrinks; its animationend closes the popup. */
+.rrn-rating-autohide {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	height: 3px;
+	width: 100%;
+	background: var(--rrn-ref-primary, #5e2f1d);
+	opacity: 0.5;
+	transform-origin: left center;
+	animation-name: rrn-rating-countdown;
+	animation-timing-function: linear;
+	animation-fill-mode: forwards;
+}
+
+.rrn-dialog:hover .rrn-rating-autohide {
+	animation-play-state: paused;
+}
+
+@keyframes rrn-rating-countdown {
+	to {
+		transform: scaleX(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	/* Keep the countdown's timing (it drives auto-hide) but don't show the motion. */
+	.rrn-rating-autohide {
+		opacity: 0;
+	}
+}

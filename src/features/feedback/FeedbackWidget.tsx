@@ -7,7 +7,7 @@ import FeedbackPopper from "./components/FeedbackPopper";
 import Notification from "../../shared/components/Notification";
 import RoastnestErrorBoundary from "../../shared/components/ErrorBoundary";
 import { RoastnestContext } from "../../core/context";
-import { FeedbackCustomizeProps, FormSubmitHandler } from "./types";
+import { FeedbackCustomizeProps, FeedbackIcons, FormSubmitHandler } from "./types";
 import { FeedbackProvider } from "./FeedbackProvider";
 import { mergeDeep } from "../../utils/mergeDeep";
 
@@ -15,6 +15,8 @@ import ApiInstance from "../../shared/utils/api";
 
 export interface BaseFeedbackWidgetProps {
 	hideTriggerButton?: boolean;
+	/** Replace the widget's icons. Local only - icons are never loaded from the dashboard. */
+	icons?: FeedbackIcons;
 	children?: React.ReactNode;
 }
 
@@ -99,6 +101,7 @@ export const FeedbackWidget: React.FC<FeedbackWidgetProps> = (props) => {
 		<div style={themeVars} className="rrn-feedback-root">
 			<FeedbackProvider
 				customize={customize}
+				icons={props.icons}
 				hideTriggerButton={props.hideTriggerButton}
 				onFormSubmit={onFormSubmit}
 			>

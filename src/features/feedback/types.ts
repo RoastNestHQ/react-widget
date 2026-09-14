@@ -1,4 +1,22 @@
+import { ReactNode } from "react";
 import { FormDataProps } from "../../shared/types";
+
+/**
+ * Replace any icon the feedback widget draws. Unset keeps the built-in icon;
+ * `null` hides it.
+ */
+export interface FeedbackIcons {
+    /** Trigger button in `mode: "icon"`, while feedback mode is off. */
+    trigger?: ReactNode;
+    /** Trigger button in `mode: "icon"`, while feedback mode is on. */
+    triggerActive?: ReactNode;
+    /** Shown after feedback is sent. */
+    success?: ReactNode;
+    /** Notification bubbles, per message type. */
+    notification?: Partial<Record<NotificationMessage["type"], ReactNode>>;
+    /** Toast messages. */
+    toast?: { success?: ReactNode; error?: ReactNode; info?: ReactNode };
+}
 
 export interface NotificationMessage {
     message: string; // max length 22 characters

@@ -149,6 +149,17 @@ export interface LifecycleStage {
 
 
 
+export interface ReferralIcons {
+	/** Floating "Refer & Earn" button. */
+	button?: React.ReactNode;
+	/** Popup close button. */
+	close?: React.ReactNode;
+	/** "Copy Link" button. */
+	copy?: React.ReactNode;
+	/** "Share" button. */
+	share?: React.ReactNode;
+}
+
 export interface BaseReferralWidgetProps {
 	// CONTENT
 	appName?: string;
@@ -162,8 +173,21 @@ export interface BaseReferralWidgetProps {
 	expiryHours?: number;
 
 	// BUTTON
+	/**
+	 * Don't render the floating button. Open the popup yourself with
+	 * `useReferralPopup().open()` or `referralController.open()`.
+	 */
+	hideTriggerButton?: boolean;
 	buttonLabel?: string;
+	/** Same as `icons.button` (which wins when both are set). */
 	buttonIcon?: React.ReactNode;
+
+	// ICONS
+	/**
+	 * Replace the widget's icons. Unset keeps the built-in icon; `null` hides
+	 * it. Local only - icons are never loaded from the dashboard.
+	 */
+	icons?: ReferralIcons;
 	buttonPosition?:
 		| "left-center"
 		| "left-bottom"

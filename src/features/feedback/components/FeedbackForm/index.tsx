@@ -5,6 +5,7 @@ import useFeedbackContext from "../../hooks/useFeedbackContext";
 import PersonManager from "../../../../core/PersonManager";
 import ApiInstance from "../../../../shared/utils/api";
 import CheckIcon from "../../../../shared/icons/check";
+import { pickIcon } from "../../../../shared/utils/icon";
 import Textarea from "../../../../shared/components/Textarea";
 import { toast } from "../../../../shared/components/Toaster";
 import { devLog } from "../../../../shared/utils/devLog";
@@ -16,7 +17,7 @@ import "./styles.css";
 
 const FeedbackForm: React.FC = () => {
     const { mode, projectId, userData } = useRoastnestContext();
-    const { customize, screenshotBlobs, onFormSubmit, unSelectElement } = useFeedbackContext();
+    const { customize, icons, screenshotBlobs, onFormSubmit, unSelectElement } = useFeedbackContext();
 
     const [trackingUrl, setTrackingUrl] = useState<string | null>(null);
     const [isLoading, setLoading] = useState(false);
@@ -95,7 +96,7 @@ const FeedbackForm: React.FC = () => {
     return trackingUrl ? (
         <div className={clsx(CLASS_NAMES.feedback.formSuccess)}>
             <div className="content-group">
-                <CheckIcon />
+                {pickIcon(icons?.success, <CheckIcon />)}
                 <p>Thanks for the feedback!</p>
             </div>
             <div className="btns-group">

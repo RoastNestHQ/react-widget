@@ -1,0 +1,184 @@
+/* Layer: covers the viewport and places the dialog. ---------------------- */
+
+.rrn-dialog-layer {
+	--rrn-dialog-edge: 24px;
+
+	position: fixed;
+	inset: 0;
+	/* Above the floating trigger buttons (999999) and the feedback widget's
+	   notification bubble (1000000), which would otherwise sit on top of the
+	   dimmed/blurred page and stay clickable. */
+	z-index: 1000010;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--rrn-dialog-edge);
+	animation: rrn-dialog-fade-in 0.2s ease both;
+}
+
+.rrn-dialog-layer.rrn-global-closed {
+	animation: rrn-dialog-fade-out 0.2s ease both;
+}
+
+.rrn-dialog-layer[data-position^="top"] {
+	align-items: flex-start;
+}
+
+.rrn-dialog-layer[data-position^="bottom"] {
+	align-items: flex-end;
+}
+
+.rrn-dialog-layer[data-position$="-left"] {
+	justify-content: flex-start;
+}
+
+.rrn-dialog-layer[data-position$="-right"] {
+	justify-content: flex-end;
+}
+
+/* Backdrop ---------------------------------------------------------------- */
+
+.rrn-dialog-layer[data-backdrop="dim"] {
+	background-color: rgba(0, 0, 0, 0.35);
+}
+
+.rrn-dialog-layer[data-backdrop="blur"] {
+	background-color: rgba(0, 0, 0, 0.2);
+	-webkit-backdrop-filter: blur(6px);
+	backdrop-filter: blur(6px);
+}
+
+/* No overlay: the layer lets clicks through to the page; only the dialog is interactive. */
+.rrn-dialog-layer[data-backdrop="none"] {
+	pointer-events: none;
+	animation: none;
+}
+
+.rrn-dialog-layer[data-backdrop="none"] .rrn-dialog {
+	pointer-events: auto;
+	box-shadow:
+		0 12px 32px rgba(0, 0, 0, 0.16),
+		0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+/* Dialog ------------------------------------------------------------------ */
+
+.rrn-dialog {
+	--rrn-dialog-enter: 12px;
+
+	position: relative;
+	width: 100%;
+	max-width: 420px;
+	max-height: calc(100vh - 2 * var(--rrn-dialog-edge));
+	overflow: auto;
+	padding: 24px;
+	background-color: var(--rrn-ref-bg, #ffffff);
+	color: var(--rrn-ref-text, #111111);
+	border: 1px solid var(--rrn-ref-border, transparent);
+	border-radius: var(--rrn-ref-radius, 12px);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+	animation: rrn-dialog-enter 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* Enter from the edge the popup sits against. */
+.rrn-dialog-layer[data-position^="top"] .rrn-dialog {
+	--rrn-dialog-enter: -12px;
+}
+
+.rrn-dialog.rrn-global-closed {
+	animation: rrn-dialog-exit 0.2s ease both;
+}
+
+.rrn-dialog-close {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--rrn-ref-muted, #6b7280);
+	cursor: pointer;
+}
+
+.rrn-dialog-close:hover {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.rrn-dialog-close:focus-visible {
+	outline: 2px solid var(--rrn-ref-primary, #5e2f1d);
+	outline-offset: 2px;
+}
+
+/* Phones: a full-width sheet on the edge the popup was placed against. */
+@media (max-width: 480px) {
+	.rrn-dialog-layer {
+		--rrn-dialog-edge: 0px;
+		justify-content: stretch;
+	}
+
+	.rrn-dialog-layer,
+	.rrn-dialog-layer[data-position="center"] {
+		align-items: flex-end;
+	}
+
+	.rrn-dialog-layer[data-position^="top"] {
+		align-items: flex-start;
+	}
+
+	.rrn-dialog {
+		max-width: none;
+		padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+		border-radius: var(--rrn-ref-radius, 12px) var(--rrn-ref-radius, 12px) 0 0;
+		--rrn-dialog-enter: 100%;
+	}
+
+	.rrn-dialog-layer[data-position^="top"] .rrn-dialog {
+		padding: calc(20px + env(safe-area-inset-top)) 16px 20px;
+		border-radius: 0 0 var(--rrn-ref-radius, 12px) var(--rrn-ref-radius, 12px);
+		--rrn-dialog-enter: -100%;
+	}
+}
+
+@keyframes rrn-dialog-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes rrn-dialog-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes rrn-dialog-enter {
+	from {
+		opacity: 0;
+		transform: translateY(var(--rrn-dialog-enter));
+	}
+}
+
+@keyframes rrn-dialog-exit {
+	to {
+		opacity: 0;
+		transform: translateY(var(--rrn-dialog-enter));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rrn-dialog-layer,
+	.rrn-dialog {
+		animation-duration: 0.01s !important;
+	}
+}
+
+/* Kept mounted but out of the way (e.g. while picking an area of the page). */
+.rrn-dialog-layer[hidden] {
+	display: none !important;
+}

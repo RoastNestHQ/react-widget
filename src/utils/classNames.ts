@@ -19,6 +19,9 @@ export const CLASS_NAMES = {
 		form: "rrn-feedback-form",
 		formSuccess: "rrn-feedback-form-success",
 	},
+	rating: {
+		trigger: "rrn-rating-trigger",
+	},
 	referral: {
 		backdrop: "rrn-referral-backdrop",
 		btn: "rrn-referral-btn",

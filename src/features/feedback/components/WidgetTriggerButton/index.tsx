@@ -5,9 +5,10 @@ import clsx from "clsx";
 import "./styles.css";
 import SquareSolidPointerIcon from "../../../../shared/icons/SquareSolidPointer";
 import SquareDashPointerIcon from "../../../../shared/icons/SquareDashPointer";
+import { pickIcon } from "../../../../shared/utils/icon";
 
 function WidgetTriggerButton() {
-    const { active, customize, toggleActive, triggerButtonHidden } = useFeedbackContext();
+    const { active, customize, icons, toggleActive, triggerButtonHidden } = useFeedbackContext();
 
     if (triggerButtonHidden) return null;
 
@@ -22,7 +23,9 @@ function WidgetTriggerButton() {
                 data-active={active}
                 data-mode="icon"
             >
-                {active ? <SquareSolidPointerIcon /> : <SquareDashPointerIcon />}
+                {active
+                    ? pickIcon(icons?.triggerActive ?? icons?.trigger, <SquareSolidPointerIcon />)
+                    : pickIcon(icons?.trigger, <SquareDashPointerIcon />)}
             </div>
         );
     }

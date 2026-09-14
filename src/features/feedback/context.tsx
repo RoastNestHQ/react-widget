@@ -1,6 +1,6 @@
 import { createContext } from "react";
 import { Size, SelectedElement, ScreenshotBlobs } from "../../shared/types";
-import { FeedbackCustomizeProps, FormSubmitHandler } from "./types";
+import { FeedbackCustomizeProps, FeedbackIcons, FormSubmitHandler } from "./types";
 
 export interface FeedbackContextType {
     active: boolean;
@@ -9,6 +9,7 @@ export interface FeedbackContextType {
     selected: SelectedElement;
     screenshotBlobs: ScreenshotBlobs;
     customize?: FeedbackCustomizeProps;
+    icons?: FeedbackIcons;
     onFormSubmit?: FormSubmitHandler;
     toggleActive: () => void;
     unSelectElement: () => void;

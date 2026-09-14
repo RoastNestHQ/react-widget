@@ -4,7 +4,9 @@ export { ReferralLifecycle } from "./components/ReferralLifecycle/index";
 
 // Hooks — for open source users
 export { useReferral } from "./hooks/useReferral";
+/** @internal The widget's own state hook (needs all widget props). To open/close the popup use `useReferralPopup`. */
 export { useReferralWidget } from "./hooks/useReferralWidget";
+export { useReferralPopup, referralController } from "./controller";
 export { useReferralLifecycle } from "./hooks/useReferralLifecycle";
 
 // Core API
@@ -15,6 +17,7 @@ export type {
   ReferralConfig,
   ReferralData,
   ReferralWidgetProps,
+  ReferralIcons,
   ConversionEvent,
   QueuedEvent,
   LifecycleStage,

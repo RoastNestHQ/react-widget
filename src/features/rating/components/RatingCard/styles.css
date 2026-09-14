@@ -1,0 +1,453 @@
+.rrn-rating {
+	--rrn-rating-primary: var(--rrn-ref-primary, #5e2f1d);
+	/* Unset theme values fall back to the host page's own colors. */
+	--rrn-rating-text: var(--rrn-ref-text, currentColor);
+	--rrn-rating-muted: var(--rrn-ref-muted, color-mix(in srgb, currentColor 60%, transparent));
+	--rrn-rating-border: var(--rrn-ref-border, color-mix(in srgb, currentColor 20%, transparent));
+	--rrn-rating-bg: var(--rrn-ref-bg, transparent);
+	--rrn-rating-star: #f5a524;
+	--rrn-rating-icon: 28px;
+
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	color: var(--rrn-ref-text);
+	font-family: var(--rrn-ref-font, inherit);
+	font-size: calc(14 / 16 * 1rem);
+	line-height: 1.4;
+}
+
+.rrn-rating[data-size="sm"] {
+	--rrn-rating-icon: 20px;
+	font-size: calc(13 / 16 * 1rem);
+}
+
+.rrn-rating[data-size="lg"] {
+	--rrn-rating-icon: 36px;
+}
+
+.rrn-rating[data-layout="compact"] {
+	gap: 8px;
+}
+
+.rrn-rating-question {
+	margin: 0;
+	font-weight: 600;
+	font-size: 1.07em;
+}
+
+.rrn-rating[data-layout="compact"] .rrn-rating-question {
+	font-weight: 500;
+	font-size: 1em;
+	color: var(--rrn-rating-muted);
+}
+
+.rrn-rating-description {
+	margin: -6px 0 0;
+	color: var(--rrn-rating-muted);
+}
+
+.rrn-rating-input-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+}
+
+.rrn-rating-inline-thanks {
+	color: var(--rrn-rating-muted);
+	font-size: 0.93em;
+}
+
+/* Shared option reset ---------------------------------------------------- */
+
+.rrn-rating button {
+	font: inherit;
+	color: inherit;
+	margin: 0;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.rrn-rating [role="radio"] {
+	cursor: pointer;
+}
+
+.rrn-rating [role="radiogroup"][aria-readonly="true"] [role="radio"],
+.rrn-rating [role="radiogroup"][aria-disabled="true"] [role="radio"] {
+	cursor: default;
+}
+
+.rrn-rating [role="radio"]:focus-visible,
+.rrn-rating-btn:focus-visible {
+	outline: 2px solid var(--rrn-rating-primary);
+	outline-offset: 2px;
+}
+
+/* Stars ------------------------------------------------------------------ */
+
+.rrn-rating-stars-wrap {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.rrn-rating-stars {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.rrn-rating-star {
+	position: relative;
+	width: var(--rrn-rating-icon);
+	height: var(--rrn-rating-icon);
+	flex-shrink: 0;
+}
+
+.rrn-rating-star svg {
+	display: block;
+	width: var(--rrn-rating-icon);
+	height: var(--rrn-rating-icon);
+}
+
+/* Built-in star only - a custom icon keeps its own fills and strokes. */
+.rrn-rating-star:not([data-custom]) .rrn-rating-star-empty path {
+	fill: none;
+	stroke: var(--rrn-rating-muted);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+	opacity: 0.55;
+}
+
+.rrn-rating-star-fill {
+	position: absolute;
+	inset: 0 auto 0 0;
+	overflow: hidden;
+	pointer-events: none;
+	transition: width 0.12s ease;
+}
+
+.rrn-rating-star:not([data-custom]) .rrn-rating-star-fill path {
+	fill: var(--rrn-rating-star);
+	stroke: var(--rrn-rating-star);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+/* Custom star: the same node twice. `currentColor` SVGs get the star color
+   when filled; anything else (emoji, <img>) is desaturated when empty. */
+.rrn-rating-star-custom {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--rrn-rating-icon);
+	height: var(--rrn-rating-icon);
+	font-size: calc(var(--rrn-rating-icon) * 0.85);
+	line-height: 1;
+	color: var(--rrn-rating-star);
+}
+
+.rrn-rating-star-custom > img,
+.rrn-rating-star-custom > svg {
+	width: 100%;
+	height: 100%;
+}
+
+.rrn-rating-star-empty.rrn-rating-star-custom {
+	color: var(--rrn-rating-muted);
+	filter: grayscale(1);
+	opacity: 0.45;
+}
+
+.rrn-rating-star-hit {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	border-radius: 4px;
+}
+
+.rrn-rating-star-hit[data-half="left"] {
+	right: 50%;
+}
+
+.rrn-rating-star-hit[data-half="right"] {
+	left: 50%;
+}
+
+/* Range 1–10 ------------------------------------------------------------- */
+
+.rrn-rating-range-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+	max-width: 440px;
+	container-type: inline-size;
+}
+
+.rrn-rating-range {
+	display: grid;
+	grid-template-columns: repeat(10, minmax(0, 1fr));
+	gap: 4px;
+}
+
+@container (max-width: 300px) {
+	.rrn-rating-range {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+
+.rrn-rating-range-option {
+	min-height: calc(var(--rrn-rating-icon) + 8px);
+	min-width: 0;
+	padding: 0;
+	border: 1px solid var(--rrn-rating-border);
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	background: var(--rrn-rating-bg);
+	font-variant-numeric: tabular-nums;
+	font-weight: 500;
+	transition:
+		background-color 0.12s ease,
+		border-color 0.12s ease,
+		color 0.12s ease;
+}
+
+.rrn-rating-range:not([aria-readonly="true"]):not([aria-disabled="true"]) .rrn-rating-range-option:hover {
+	border-color: var(--rrn-rating-primary);
+}
+
+.rrn-rating-range-option[aria-checked="true"] {
+	background: var(--rrn-rating-primary);
+	border-color: var(--rrn-rating-primary);
+	color: #ffffff;
+}
+
+.rrn-rating-end-labels {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	color: var(--rrn-rating-muted);
+	font-size: 0.86em;
+}
+
+/* Emotion ---------------------------------------------------------------- */
+
+.rrn-rating-emotions {
+	display: inline-flex;
+	gap: 4px;
+}
+
+.rrn-rating-emotion {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	padding: 4px 6px;
+	border: 1px solid transparent;
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	background: transparent;
+	transition:
+		transform 0.12s ease,
+		border-color 0.12s ease;
+}
+
+.rrn-rating-emotion-emoji {
+	font-size: var(--rrn-rating-icon);
+	line-height: 1.1;
+	transition:
+		filter 0.12s ease,
+		opacity 0.12s ease;
+}
+
+.rrn-rating-emotion-label {
+	font-size: 0.79em;
+	color: var(--rrn-rating-muted);
+}
+
+.rrn-rating[data-layout="compact"] .rrn-rating-emotion-label {
+	display: none;
+}
+
+/* Once one face is picked, the others step back. */
+.rrn-rating-emotions[data-has-value="true"] .rrn-rating-emotion[aria-checked="false"] .rrn-rating-emotion-emoji {
+	filter: grayscale(1);
+	opacity: 0.5;
+}
+
+.rrn-rating-emotions:not([aria-readonly="true"]):not([aria-disabled="true"]) .rrn-rating-emotion:hover .rrn-rating-emotion-emoji {
+	filter: none;
+	opacity: 1;
+}
+
+.rrn-rating-emotions:not([aria-readonly="true"]):not([aria-disabled="true"]) .rrn-rating-emotion:hover {
+	transform: translateY(-1px);
+}
+
+.rrn-rating-emotion[aria-checked="true"] {
+	border-color: var(--rrn-rating-border);
+}
+
+/* Thumbs ----------------------------------------------------------------- */
+
+.rrn-rating-thumbs {
+	display: inline-flex;
+	gap: 4px;
+}
+
+.rrn-rating-thumb {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: calc(var(--rrn-rating-icon) + 8px);
+	height: calc(var(--rrn-rating-icon) + 8px);
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--rrn-rating-muted);
+	transition:
+		background-color 0.12s ease,
+		color 0.12s ease;
+}
+
+.rrn-rating-thumb-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: calc(var(--rrn-rating-icon) * 0.72);
+	height: calc(var(--rrn-rating-icon) * 0.72);
+	font-size: calc(var(--rrn-rating-icon) * 0.66);
+	line-height: 1;
+}
+
+.rrn-rating-thumb-icon > svg,
+.rrn-rating-thumb-icon > img {
+	width: 100%;
+	height: 100%;
+}
+
+.rrn-rating-thumb-icon[data-flip="true"] {
+	transform: rotate(180deg);
+}
+
+/* Custom thumbs may not use currentColor (emoji, images), so the
+   unselected one also steps back through opacity. */
+.rrn-rating-thumbs:has([aria-checked="true"]) .rrn-rating-thumb[data-custom][aria-checked="false"] .rrn-rating-thumb-icon {
+	opacity: 0.45;
+	filter: grayscale(1);
+}
+
+/* Built-in thumb only. */
+.rrn-rating-thumb:not([data-custom]) path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.75;
+	stroke-linejoin: round;
+}
+
+.rrn-rating-thumbs:not([aria-readonly="true"]):not([aria-disabled="true"]) .rrn-rating-thumb:hover {
+	background: color-mix(in srgb, var(--rrn-rating-muted) 12%, transparent);
+	color: var(--rrn-rating-text);
+}
+
+.rrn-rating-thumb[aria-checked="true"] {
+	color: var(--rrn-rating-primary);
+}
+
+.rrn-rating-thumb:not([data-custom])[aria-checked="true"] path {
+	fill: currentColor;
+}
+
+/* Comment, actions, messages -------------------------------------------- */
+
+.rrn-rating-comment {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.rrn-rating-comment .rrn-auto-grow-textarea {
+	border-color: var(--rrn-rating-border);
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	color: var(--rrn-rating-text);
+}
+
+.rrn-rating-comment .rrn-auto-grow-textarea:focus {
+	border-color: var(--rrn-rating-primary);
+}
+
+.rrn-rating-counter {
+	align-self: flex-end;
+	color: var(--rrn-rating-muted);
+	font-size: 0.79em;
+	font-variant-numeric: tabular-nums;
+}
+
+.rrn-rating-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.rrn-rating-btn {
+	padding: 8px 14px;
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	border: 1px solid transparent;
+	font-weight: 500;
+	cursor: pointer;
+	transition: opacity 0.12s ease;
+}
+
+.rrn-rating[data-layout="compact"] .rrn-rating-btn {
+	padding: 6px 12px;
+}
+
+.rrn-rating .rrn-rating-btn-primary {
+	background: var(--rrn-rating-primary);
+	color: #ffffff;
+}
+
+.rrn-rating .rrn-rating-btn-ghost {
+	background: transparent;
+	border-color: var(--rrn-rating-border);
+}
+
+.rrn-rating-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.rrn-rating-error {
+	margin: 0;
+	color: #dc2626;
+	font-size: 0.93em;
+}
+
+.rrn-rating-success {
+	margin: 0;
+	color: var(--rrn-ref-success, #16a34a);
+	font-weight: 500;
+}
+
+.rrn-rating-success:empty {
+	display: none;
+}
+
+.rrn-rating-visually-hidden {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rrn-rating * {
+		transition: none !important;
+	}
+}

@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { NotificationMessage } from "../../../features/feedback/types";
 import useFeedbackContext from "../../../features/feedback/hooks/useFeedbackContext";
 import clsx from "clsx";
+import { pickIcon } from "../../utils/icon";
 import "./styles.css";
 
 // Icons
@@ -29,10 +30,7 @@ const Notification: React.FC = () => {
     const [isVisible, setIsVisible] = useState(false);
 
     // Feedback widget context
-    const { customize, active, triggerButtonHidden } = useFeedbackContext();
-
-    // Do not render if triggerButton is hidden
-    if (triggerButtonHidden) return null;
+    const { customize, icons, active, triggerButtonHidden } = useFeedbackContext();
 
     // Use customized messages or default ones
     const messages = customize?.notifications?.messages || DEFAULT_FEEDBACK_CONFIG?.notifications?.messages || [];
@@ -89,8 +87,8 @@ const Notification: React.FC = () => {
             }
         }
 
-        // Do not show if active or notifications disabled or dismissed
-        if (active || !customize?.notifications?.enable || isDismissed === "true") {
+        // Do not show if active, the trigger it points at is hidden, notifications disabled or dismissed
+        if (active || triggerButtonHidden || !customize?.notifications?.enable || isDismissed === "true") {
             setIsVisible(false);
             return;
         }
@@ -117,7 +115,7 @@ const Notification: React.FC = () => {
         intervalRef.current = interval;
 
         return () => clearInterval(interval);
-    }, [getRandomMessage, active, customize?.notifications?.enable]);
+    }, [getRandomMessage, active, triggerButtonHidden, customize?.notifications?.enable]);
 
     // Handle hiding the notification
     const handleHideNotification = () => {
@@ -137,8 +135,10 @@ const Notification: React.FC = () => {
         }
     };
 
-    // Do not render if not visible or no message
-    if (!isVisible || !currentMessage) return null;
+    // Do not render if not visible, no message, or the trigger is hidden.
+    // This check must stay below every hook: returning before them made
+    // showing a hidden trigger again crash with "Rendered more hooks".
+    if (triggerButtonHidden || !isVisible || !currentMessage) return null;
 
     return (
         <div
@@ -158,7 +158,10 @@ const Notification: React.FC = () => {
                         &#10006;
                     </button>
                 )}
-                <span className="icon">{renderIcon(currentMessage?.type)}</span>
+                {(() => {
+                    const icon = pickIcon(icons?.notification?.[currentMessage.type], renderIcon(currentMessage.type));
+                    return icon === null || icon === false ? null : <span className="icon">{icon}</span>;
+                })()}
                 <p className="text">{currentMessage?.message?.substring(0, 50)}</p>
             </div>
         </div>

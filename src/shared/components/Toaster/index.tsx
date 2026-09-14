@@ -4,6 +4,7 @@ import { ToastPlacement } from "../../types";
 import CheckIcon from "../../icons/check";
 import CrossIcon from "../../icons/cross";
 import InfoIcon from "../../icons/info-filled";
+import { pickIcon } from "../../utils/icon";
 import clsx from "clsx";
 
 import "./styles.css";
@@ -41,9 +42,11 @@ interface ToastProviderProps {
     position?: ToastPlacement;
     children: ReactNode;
     max?: number;
+    /** Default icon per toast type; a per-toast `icon` still wins. */
+    icons?: Partial<Record<ToastType, ReactNode>>;
 }
 
-export function ToastProvider({ children, position = "top-right", max = 3 }: ToastProviderProps) {
+export function ToastProvider({ children, position = "top-right", max = 3, icons }: ToastProviderProps) {
     const [toasts, setToasts] = useState<ToastData[]>([]);
 
     const removeToast = useCallback((id: number) => {
@@ -93,7 +96,9 @@ export function ToastProvider({ children, position = "top-right", max = 3 }: Toa
                         className={CLASS_NAMES.global.toasterToast}
                         data-animation={toast.closing ? "fade-out" : "fade-in"}
                     >
-                        <span className={CLASS_NAMES.global.toasterIcon}>{toast.icon ?? getDefaultIcon(toast.type)}</span>
+                        <span className={CLASS_NAMES.global.toasterIcon}>
+                            {toast.icon ?? pickIcon(icons?.[toast.type], getDefaultIcon(toast.type))}
+                        </span>
                         <div className={CLASS_NAMES.global.toasterMessage}>
                             {typeof toast.msg === "string" ? <span>{toast.msg}</span> : toast.msg}
                         </div>

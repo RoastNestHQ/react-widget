@@ -16,7 +16,19 @@ export interface SelectedElement {
     size: Size;
 }
 
-export type ToastPlacement = "top-right" | "top-left" | "bottom-right" | "bottom-left";
+export type PopupPosition =
+    | "center"
+    | "top"
+    | "bottom"
+    | "top-left"
+    | "top-right"
+    | "bottom-left"
+    | "bottom-right";
+
+/** `dim` / `blur`: modal. `none`: no overlay, page stays usable, focus isn't taken. */
+export type PopupBackdrop = "dim" | "blur" | "none";
+
+export type ToastPlacement ="top-right" | "top-left" | "bottom-right" | "bottom-left";
 
 export type ScreenshotType = "full-screenshot" | "selected-screenshot";
 
@@ -26,9 +38,11 @@ export type ScreenshotBlobs = Array<{
 }>;
 
 export interface User {
+    /** Your own user id. Enough on its own to identify a rater. */
     id?: string;
     name?: string;
-    email: string;
+    /** Needed for feedback follow-ups and rewards; optional for ratings. */
+    email?: string;
     customData?: Record<string, any>;
 }
 

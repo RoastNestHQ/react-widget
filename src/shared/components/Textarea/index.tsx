@@ -13,6 +13,11 @@ interface TextareaProps {
     maxHeight?: number;
     value: string;
     name: string;
+    id?: string;
+    maxLength?: number;
+    autoFocus?: boolean;
+    "aria-label"?: string;
+    "aria-describedby"?: string;
 }
 
 const Textarea: React.FC<TextareaProps> = ({
@@ -25,6 +30,7 @@ const Textarea: React.FC<TextareaProps> = ({
     onChange,
     value,
     name,
+    ...rest
 }) => {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -53,6 +59,7 @@ const Textarea: React.FC<TextareaProps> = ({
             onChange={onChange}
             required={required}
             placeholder={placeholder}
+            {...rest}
             className={clsx("rrn-auto-grow-textarea", className)}
         />
     );

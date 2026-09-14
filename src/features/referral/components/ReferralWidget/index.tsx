@@ -1,10 +1,11 @@
-import React, { useEffect, useContext } from "react";
+import React, { useEffect, useContext, useRef } from "react";
 import config from "../../../../core/config/config";
 import { RoastnestContext } from "../../../../core/context";
 import { ReferrerIdentity, ReferralWidgetProps } from "./types";
 import { DEFAULT_WIDGET_PROPS } from "./defaults";
 import { buildThemeVars } from "./styles";
 import { useReferralWidget } from "../../hooks/useReferralWidget";
+import { useReferralRegistration } from "../../controller";
 import { initializeReferralAPI } from "../../hooks/useReferral";
 import { ReferralAPI } from "../../ReferralAPI";
 import ReferralButton from "../ReferralButton";
@@ -223,6 +224,28 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [props.projectId, hasError]);
 
+	// Keep the popup in sync with referralController / useReferralPopup(), in
+	// both directions. Registered before the early return (Rules of Hooks), so
+	// an open() made while cloud config is still loading opens once it's ready.
+	// A controlled `visible` prop still wins over both.
+	const store = useReferralRegistration();
+	const openRef = useRef(widgetState.isOpen);
+	openRef.current = widgetState.isOpen;
+
+	useEffect(() => {
+		if (hasError || store.isOpen === openRef.current) return;
+		if (store.isOpen) widgetState.open();
+		else widgetState.close();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [store.isOpen, hasError]);
+
+	useEffect(() => {
+		store.setOpen(widgetState.isOpen);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [widgetState.isOpen]);
+
+	const triggerHidden = store.triggerHidden ?? !!props.hideTriggerButton;
+
 	if (hasError) {
 		return null;
 	}
@@ -249,6 +272,7 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 						onClose={widgetState.close}
 						style={themeVars}
 						closeOnBackdropClick={props.closeOnBackdropClick}
+						closeIcon={props.icons?.close}
 					>
 						{props.renderCard ? (
 							props.renderCard({
@@ -275,20 +299,23 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 	return (
 		<>
 			{props.customCSS && <style>{props.customCSS}</style>}
-			<ReferralButton
-				position={props.buttonPosition!}
-				onClick={widgetState.open}
-				label={props.buttonLabel}
-				icon={props.buttonIcon}
-				mode={props.buttonMode}
-				style={{...props.buttonStyle, ...themeVars}}
-			/>
+			{!triggerHidden && (
+				<ReferralButton
+					position={props.buttonPosition!}
+					onClick={widgetState.open}
+					label={props.buttonLabel}
+					icon={props.icons?.button !== undefined ? props.icons.button : props.buttonIcon}
+					mode={props.buttonMode}
+					style={{...props.buttonStyle, ...themeVars}}
+				/>
+			)}
 
 			<ReferralPopup
 				isOpen={widgetState.isOpen}
 				onClose={widgetState.close}
 				style={themeVars}
 				closeOnBackdropClick={props.closeOnBackdropClick}
+				closeIcon={props.icons?.close}
 			>
 				{props.renderCard ? (
 					props.renderCard({

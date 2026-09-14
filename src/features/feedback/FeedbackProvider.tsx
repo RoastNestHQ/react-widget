@@ -1,14 +1,15 @@
-import { useState, useEffect, useCallback, ReactNode } from "react";
+import { useState, useEffect, useCallback, useRef, ReactNode } from "react";
+import { feedbackController, useFeedbackRegistration } from "./controller";
 
-import getBackgroundColor from "../../utils/getBackgroundColor";
 import { ScreenshotBlobs, SelectedElement, Size } from "../../shared/types";
-import { FormSubmitHandler, FeedbackCustomizeProps } from "./types";
+import { FormSubmitHandler, FeedbackCustomizeProps, FeedbackIcons } from "./types";
 import { FeedbackContext } from "./context";
 import { ToastProvider } from "../../shared/components/Toaster";
 
 import { CLASS_NAMES } from '../../utils/classNames';
 import { DEFAULT_FEEDBACK_CONFIG } from "./defaults";
 import { devLog } from "../../shared/utils/devLog";
+import { captureElementScreenshot, captureFullPageScreenshot } from "../../shared/utils/screenshot";
 
 const initialSelectedValue: SelectedElement = {
     position: { x: 0, y: 0 },
@@ -19,6 +20,7 @@ const initialSelectedValue: SelectedElement = {
 interface FeedbackProviderProps {
     children: ReactNode;
     customize?: FeedbackCustomizeProps;
+    icons?: FeedbackIcons;
     hideTriggerButton?: boolean;
     onFormSubmit?: FormSubmitHandler;
 }
@@ -26,6 +28,7 @@ interface FeedbackProviderProps {
 export function FeedbackProvider({
     children,
     customize,
+    icons,
     onFormSubmit,
     hideTriggerButton = false,
 }: FeedbackProviderProps) {
@@ -49,12 +52,35 @@ export function FeedbackProvider({
         []
     );
 
-    const setTriggerButtonVisibility = useCallback((v: boolean) => settriggerButtonHidden(!v), []);
+    const setTriggerButtonVisibility = useCallback((v: boolean) => {
+        settriggerButtonHidden(!v);
+        feedbackController.setTriggerButtonVisibility(v);
+    }, []);
 
     useEffect(() => {
         if (hideTriggerButton) settriggerButtonHidden(true);
         return () => settriggerButtonHidden(false);
     }, [hideTriggerButton]);
+
+    // Keep feedback mode in sync with feedbackController / useFeedback() used
+    // outside this widget, in both directions.
+    const store = useFeedbackRegistration();
+    const activeRef = useRef(active);
+    activeRef.current = active;
+
+    useEffect(() => {
+        if (store.isOpen !== activeRef.current) toggleActive();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [store.isOpen]);
+
+    useEffect(() => {
+        store.setOpen(active);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [active]);
+
+    useEffect(() => {
+        if (store.triggerHidden !== null) settriggerButtonHidden(store.triggerHidden);
+    }, [store.triggerHidden]);
 
     const setElementHoverable = (isHoverable: boolean) => {
         if (isHoverable) {
@@ -73,10 +99,6 @@ export function FeedbackProvider({
     }, []);
 
     const takeScreenshot = async (element: HTMLElement) => {
-        const html2canvas = (await import('html2canvas-pro')).default;
-        const backgroundColor = getBackgroundColor(element);
-        const ignoreElementClassNames = [CLASS_NAMES.feedback.popover, CLASS_NAMES.feedback.triggerButton, CLASS_NAMES.feedback.overlay];
-
         const excludeFullPageScreenshot =
             customize?.form?.output?.excludeFullPageScreenshot ||
             DEFAULT_FEEDBACK_CONFIG?.form?.output?.excludeFullPageScreenshot ||
@@ -86,44 +108,22 @@ export function FeedbackProvider({
             DEFAULT_FEEDBACK_CONFIG?.form?.output?.excludeSelectedElementScreenshot ||
             false;
 
-        const targetAttr = "data-screenshot-target";
-        element.setAttribute(targetAttr, "true");
-
         setScreenshotBlobs([]);
 
-        if (!excludeSelectedElementScreenshot) {
-            await html2canvas(element, { backgroundColor }).then((canvas) => {
-                canvas.toBlob(
-                    (blob) => blob && setScreenshotBlobs((prev: ScreenshotBlobs) => [...prev, { type: "selected-screenshot", blob }]),
-                    "image/png"
-                );
-            });
+        // Same capture as the feedback modal (shared/utils/screenshot): the element
+        // on its own, then the whole page with that element outlined.
+        const blobs: ScreenshotBlobs = [];
+        try {
+            if (!excludeSelectedElementScreenshot) {
+                blobs.push({ type: "selected-screenshot", blob: await captureElementScreenshot(element) });
+            }
+            if (!excludeFullPageScreenshot) {
+                blobs.push({ type: "full-screenshot", blob: await captureFullPageScreenshot({ highlight: element }) });
+            }
+        } catch (error) {
+            console.error("Roastnest Feedback SDK: screenshot failed:", error);
         }
-
-        if (!excludeFullPageScreenshot) {
-            await html2canvas(document.body, {
-                useCORS: true,
-                foreignObjectRendering: true,
-                ignoreElements: (el: Element): boolean => {
-                    return ignoreElementClassNames.some((cn: string) => el.classList.contains(cn));
-                },
-                onclone: (clonedDocument) => {
-                    const clonedElement = clonedDocument.querySelector(`[${targetAttr}="true"]`) as HTMLElement;
-
-                    if (clonedElement) {
-                        clonedElement.style.outline = "4px dashed red";
-                        clonedElement.style.outlineOffset = "2px";
-                    }
-                },
-            }).then((canvas) => {
-                canvas.toBlob(
-                    (blob) => blob && setScreenshotBlobs((prev: ScreenshotBlobs) => [...prev, { type: "full-screenshot", blob }]),
-                    "image/png"
-                );
-            });
-        }
-
-        element.removeAttribute(targetAttr);
+        setScreenshotBlobs(blobs);
     };
 
     useEffect(() => {
@@ -214,6 +214,7 @@ export function FeedbackProvider({
                 active,
                 selected,
                 customize,
+                icons,
                 windowSize,
                 triggerButtonHidden,
                 onFormSubmit,
@@ -226,6 +227,7 @@ export function FeedbackProvider({
             <ToastProvider
                 position={customize?.triggerButton?.placement === "bottom-right" ? "top-right" : "bottom-right"}
                 max={10}
+                icons={icons?.toast}
             >
                 {children}
             </ToastProvider>

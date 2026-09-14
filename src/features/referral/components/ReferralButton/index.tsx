@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import { CLASS_NAMES } from '../../../../utils/classNames';
+import { pickIcon } from '../../../../shared/utils/icon';
 import './styles.css';
 
 interface ReferralButtonProps {
@@ -43,7 +44,7 @@ const ReferralButton: React.FC<ReferralButtonProps> = ({
       aria-label={label || "Open referral popup"}
       data-html2canvas-ignore="true"
     >
-      {!isTextOnly && (icon ? icon : defaultIcon)}
+      {!isTextOnly && pickIcon(icon, defaultIcon)}
       {!isIconOnly && label && (
         <p>{label}</p>
       )}
