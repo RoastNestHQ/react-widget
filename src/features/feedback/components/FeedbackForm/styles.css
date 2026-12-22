@@ -1,6 +1,6 @@
 /* `:where` keeps these easy to override with the class names you pass. */
 :where(.rrn-feedback-form, .rrn-feedback-form-success) {
-    --rrn-form-radius: calc(var(--rrn-clr-radius, 12px) / 2);
+    --rrn-form-radius: calc(var(--rrn-clr-radius, 12px) / 1.5);
 
     display: grid;
     gap: 12px;
@@ -63,7 +63,6 @@
             }
 
             &:disabled {
-                opacity: 0.5;
                 cursor: not-allowed;
             }
 
@@ -89,7 +88,7 @@
         svg {
             width: 40px;
             height: 40px;
-            color: #16a34a;
+            color: var(--rrn-success);
         }
 
         p {

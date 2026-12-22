@@ -376,22 +376,6 @@ function FeedbackModalInner(props: FeedbackModalProps) {
 									)}
 								</div>
 
-								{askEmail && (
-									<input
-										type="email"
-										name="email"
-										className="rrn-fbm-input"
-										value={email}
-										onChange={(e) => setEmail(e.target.value)}
-										placeholder={emailMode === "required" ? TEXT.emailPlaceholder : `${TEXT.emailPlaceholder} (optional)`}
-										aria-label={emailMode === "required" ? "Email address" : "Email address, optional"}
-										aria-invalid={emailInvalid || undefined}
-										required={emailMode === "required"}
-										disabled={busy}
-										autoComplete="email"
-									/>
-								)}
-
 								<Textarea
 									name="message"
 									value={message}
@@ -436,6 +420,22 @@ function FeedbackModalInner(props: FeedbackModalProps) {
 									removeIcon={pickIcon(icons.remove, DefaultIcons.remove)}
 									disabled={busy}
 								/>
+
+								{askEmail && (
+									<input
+										type="email"
+										name="email"
+										className="rrn-fbm-input"
+										value={email}
+										onChange={(e) => setEmail(e.target.value)}
+										placeholder={emailMode === "required" ? TEXT.emailPlaceholder : `${TEXT.emailPlaceholder} (optional)`}
+										aria-label={emailMode === "required" ? "Email address" : "Email address, optional"}
+										aria-invalid={emailInvalid || undefined}
+										required={emailMode === "required"}
+										disabled={busy}
+										autoComplete="email"
+									/>
+								)}
 
 								{error && (
 									<p className="rrn-fbm-error" role="alert">

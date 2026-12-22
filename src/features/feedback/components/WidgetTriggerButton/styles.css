@@ -27,15 +27,20 @@ html body button:where(.rrn-feedback-trigger-button) {
 		0 1px 2px rgba(0, 0, 0, 0.12),
 		0 6px 20px rgba(0, 0, 0, 0.16);
 	transition:
-		filter 0.15s ease,
+		background-color 0.15s ease-out,
+		scale 0.12s ease-out,
 		box-shadow 0.15s ease;
 	-webkit-tap-highlight-color: transparent;
 
 	&:hover {
-		filter: brightness(1.15);
+		background: color-mix(in srgb, var(--rrn-clr-600) 87%, var(--rrn-on-primary, #ffffff));
 		box-shadow:
 			0 2px 4px rgba(0, 0, 0, 0.14),
 			0 10px 28px rgba(0, 0, 0, 0.22);
+	}
+
+	&:active {
+		scale: 0.97;
 	}
 
 	&:focus-visible {

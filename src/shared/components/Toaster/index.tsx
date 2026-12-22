@@ -2,6 +2,7 @@ import { createContext, useState, useCallback, useEffect, ReactNode } from "reac
 import { CLASS_NAMES } from '../../../utils/classNames';
 import { ToastPlacement } from "../../types";
 import CheckIcon from "../../icons/check";
+import CloseIcon from "../../icons/close";
 import CrossIcon from "../../icons/cross";
 import InfoIcon from "../../icons/info-filled";
 import { pickIcon } from "../../utils/icon";
@@ -108,7 +109,7 @@ export function ToastProvider({ children, position = "top-right", max = 3, icons
                             onClick={() => removeToast(toast.id)}
                             aria-label="Dismiss"
                         >
-                            &#x2715;
+                            <CloseIcon size={14} />
                         </button>
                     </div>
                 ))}

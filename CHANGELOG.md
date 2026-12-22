@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Redesigned referral popup, floating buttons, feedback form and messages, for phones and dark themes too.
+- Every button now has clear hover, pressed, disabled and sending states, and is finger-sized on touch screens.
+- The feedback modal asks for the message first and the email last. On phones the attachment buttons share one row.
+- Inline ratings show the submit button once something is picked.
+- Error, success and placeholder text is readable on dark themes.
 - Errors and warnings are kept in the published build. A wrong setup used to fail silently.
 - Screenshots use a built-in engine instead of `html2canvas-pro` (about 5 KB instead of 52 KB gzipped, loaded on first use). The browser draws the picture itself, so gradients, background images, web fonts, filters, shadow DOM, sticky headers and scrolled areas come out as they look on screen.
 - An element screenshot shows what is really behind the element instead of a guessed background color.

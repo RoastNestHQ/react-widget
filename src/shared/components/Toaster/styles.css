@@ -99,11 +99,26 @@
 }
 
 .rrn-global-toaster-close-btn {
-    padding: 4px 6px;
+    position: relative;
+    display: flex;
+    padding: 6px;
     border: none;
     border-radius: 6px;
     background: none;
     color: var(--rrn-ref-muted, #6b7280);
-    font-size: 12px;
     cursor: pointer;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+    }
+
+    &:hover {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+    }
 }

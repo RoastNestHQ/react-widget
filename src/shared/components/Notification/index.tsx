@@ -6,6 +6,7 @@ import { NotificationMessage } from "../../../features/feedback/types";
 import useFeedbackContext from "../../../features/feedback/hooks/useFeedbackContext";
 import clsx from "clsx";
 import { pickIcon } from "../../utils/icon";
+import CloseIcon from "../../icons/close";
 import "./styles.css";
 
 // Icons
@@ -160,7 +161,7 @@ const Notification: React.FC = () => {
                         aria-label="Hide this message"
                         onClick={handleHideNotification}
                     >
-                        &#10006;
+                        <CloseIcon size={12} />
                     </button>
                 )}
                 {(() => {

@@ -41,8 +41,10 @@ export function RatingCard({ state, layout, size, className, style, titleId, ico
 
 	const nearLimit = !!config.comment.maxLength && comment.length >= config.comment.maxLength * 0.8;
 
-	// Compact ratings only reveal the buttons once there's something to send.
-	const showActions = !isSuccess && !instant && (!isCompact || value !== null);
+	// Inline, no button until there is something to send. A popup keeps its place:
+	// growing would move the options under the pointer.
+	const isPopup = !!titleId;
+	const showActions = !isSuccess && !instant && (value !== null || isPopup || (showComment && !isCompact));
 	const showSkip = showComment && !config.comment.required && value !== null;
 
 	return (
@@ -80,7 +82,7 @@ export function RatingCard({ state, layout, size, className, style, titleId, ico
 			</div>
 
 			{showComment && (
-				<div className="rrn-rating-comment">
+				<div className={clsx("rrn-rating-comment", value !== null && "rrn-rating-reveal")}>
 					<Textarea
 						id={commentId}
 						name="rating-comment"
@@ -110,7 +112,7 @@ export function RatingCard({ state, layout, size, className, style, titleId, ico
 			)}
 
 			{showActions && (
-				<div className="rrn-rating-actions">
+				<div className={clsx("rrn-rating-actions", value !== null && !isPopup && "rrn-rating-reveal")}>
 					{showSkip && (
 						<button
 							type="button"

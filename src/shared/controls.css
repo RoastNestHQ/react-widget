@@ -1,0 +1,147 @@
+/* Hover, pressed, disabled and touch states shared by every widget, so a button
+   behaves the same wherever it appears. Each widget still sets its own look. */
+
+:is(.rrn-fbm, .rrn-rating, .rrn-referral-card, .rrn-feedback-form, .rrn-feedback-form-success, .rrn-dialog) {
+	--rrn-ctl-primary: var(--rrn-ref-primary, var(--rrn-clr-600));
+	/* Mixed towards the text color to stay readable on light and dark themes. */
+	--rrn-danger: color-mix(in srgb, #dc2626 75%, var(--rrn-ref-text, currentColor));
+	--rrn-success: color-mix(in srgb, var(--rrn-ref-success, #16a34a) 70%, var(--rrn-ref-text, currentColor));
+
+	accent-color: var(--rrn-ctl-primary);
+	-webkit-tap-highlight-color: transparent;
+
+	& :is(input, textarea) {
+		caret-color: var(--rrn-ctl-primary);
+	}
+
+	& :is(input, textarea)::placeholder {
+		color: var(--rrn-ref-muted, color-mix(in srgb, currentColor 65%, transparent));
+		opacity: 1;
+	}
+
+	& ::selection {
+		background: color-mix(in srgb, var(--rrn-ctl-primary) 25%, transparent);
+	}
+}
+
+/* Filled buttons */
+:is(
+	.rrn-fbm .rrn-fbm-btn-primary,
+	.rrn-rating .rrn-rating-btn-primary,
+	.rrn-referral-card .rrn-referral-primary-btn,
+	.rrn-feedback-form .form-btns button:last-of-type
+) {
+	&:active:not(:disabled) {
+		scale: 0.98;
+		background: color-mix(in srgb, var(--rrn-ctl-primary) 78%, var(--rrn-on-primary, #ffffff));
+	}
+
+	/* `color` is resolved first, against the text around the button. */
+	&:disabled:not([aria-busy="true"]) {
+		opacity: 1;
+		color: color-mix(in srgb, var(--rrn-ref-text, currentColor) 60%, transparent);
+		background: color-mix(in srgb, currentColor 14%, transparent);
+	}
+
+	&[aria-busy="true"] {
+		opacity: 0.75;
+		cursor: progress;
+	}
+}
+
+/* Outlined and quiet buttons */
+:is(
+	.rrn-fbm .rrn-fbm-btn-ghost,
+	.rrn-fbm .rrn-fbm-tool,
+	.rrn-rating .rrn-rating-btn-ghost,
+	.rrn-referral-card .rrn-referral-secondary-btn,
+	.rrn-feedback-form .form-btns button:first-of-type
+):active:not(:disabled) {
+	scale: 0.98;
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+@media (hover: hover) {
+	:is(
+		.rrn-fbm .rrn-fbm-btn-primary,
+		.rrn-rating .rrn-rating-btn-primary,
+		.rrn-referral-card .rrn-referral-primary-btn,
+		.rrn-feedback-form .form-btns button:last-of-type
+	):hover:not(:disabled, :active) {
+		background: color-mix(in srgb, var(--rrn-ctl-primary) 87%, var(--rrn-on-primary, #ffffff));
+	}
+
+	:is(
+		.rrn-fbm .rrn-fbm-btn-ghost,
+		.rrn-fbm .rrn-fbm-tool,
+		.rrn-rating .rrn-rating-btn-ghost,
+		.rrn-referral-card .rrn-referral-secondary-btn,
+		.rrn-feedback-form .form-btns button:first-of-type
+	):hover:not(:disabled, :active) {
+		background: color-mix(in srgb, currentColor 7%, transparent);
+	}
+}
+
+.rrn-fbm-btn,
+.rrn-fbm-tool,
+.rrn-rating-btn,
+.rrn-referral-card button,
+.rrn-feedback-form .form-btns button {
+	min-height: 36px;
+	transition:
+		background-color 0.12s ease-out,
+		border-color 0.12s ease-out,
+		scale 0.12s ease-out;
+}
+
+/* Fingers need bigger targets than a mouse does. */
+@media (pointer: coarse) {
+	.rrn-fbm-btn,
+	.rrn-fbm-tool,
+	.rrn-rating:not([data-layout="compact"]) .rrn-rating-btn,
+	.rrn-referral-card button,
+	.rrn-feedback-form .form-btns button,
+	.rrn-rating:not([data-layout="compact"]) .rrn-rating-range-option {
+		min-height: 44px;
+	}
+
+	html body button:where(.rrn-feedback-trigger-button) {
+		min-width: 44px;
+		min-height: 44px;
+	}
+}
+
+/* The moment something worked. */
+@keyframes rrn-pop {
+	from {
+		opacity: 0;
+		scale: 0.6;
+	}
+}
+
+/* Something that appears because of what was just picked. */
+@keyframes rrn-reveal {
+	from {
+		opacity: 0;
+		translate: 0 -6px;
+	}
+}
+
+.rrn-fbm-success-icon,
+.rrn-feedback-form-success svg,
+.rrn-referral-card button[data-copied="true"] svg {
+	animation: rrn-pop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rrn-rating-reveal {
+	animation: rrn-reveal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rrn-fbm-success-icon,
+	.rrn-feedback-form-success svg,
+	.rrn-referral-card button[data-copied="true"] svg,
+	.rrn-rating-reveal {
+		animation: none;
+	}
+}

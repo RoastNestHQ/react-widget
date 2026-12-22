@@ -163,7 +163,7 @@ const FeedbackForm: React.FC = () => {
                 >
                     {cancelButtonLabel}
                 </button>
-                <button type="submit" disabled={isLoading} className={clsx(customize?.form?.submitButton?.className)}>
+                <button type="submit" disabled={isLoading} aria-busy={isLoading || undefined} className={clsx(customize?.form?.submitButton?.className)}>
                     {isLoading ? "Sending…" : submitButtonLabel}
                 </button>
             </div>

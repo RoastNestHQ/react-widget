@@ -34,6 +34,7 @@
 	margin: 0;
 	font-weight: 600;
 	font-size: 1.07em;
+	text-wrap: balance;
 }
 
 .rrn-rating[data-layout="compact"] .rrn-rating-question {
@@ -101,6 +102,11 @@
 	width: var(--rrn-rating-icon);
 	height: var(--rrn-rating-icon);
 	flex-shrink: 0;
+	transition: scale 0.15s ease-out;
+}
+
+.rrn-rating-stars:not([aria-readonly="true"]):not([aria-disabled="true"]) .rrn-rating-star:hover {
+	scale: 1.12;
 }
 
 .rrn-rating-star svg {
@@ -203,7 +209,7 @@
 	min-width: 0;
 	padding: 0;
 	border: 1px solid var(--rrn-rating-border);
-	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 1.5);
 	background: var(--rrn-rating-bg);
 	font-variant-numeric: tabular-nums;
 	font-weight: 500;
@@ -213,8 +219,9 @@
 		color 0.12s ease;
 }
 
-.rrn-rating-range:not([aria-readonly="true"]):not([aria-disabled="true"]) .rrn-rating-range-option:hover {
+.rrn-rating-range:not([aria-readonly="true"]):not([aria-disabled="true"]) .rrn-rating-range-option[aria-checked="false"]:hover {
 	border-color: var(--rrn-rating-primary);
+	background: color-mix(in srgb, var(--rrn-rating-primary) 8%, var(--rrn-rating-bg));
 }
 
 .rrn-rating-range-option[aria-checked="true"] {
@@ -245,7 +252,7 @@
 	gap: 2px;
 	padding: 4px 6px;
 	border: 1px solid transparent;
-	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 1.5);
 	background: transparent;
 	transition:
 		transform 0.12s ease,
@@ -261,7 +268,7 @@
 }
 
 .rrn-rating-emotion-label {
-	font-size: 0.79em;
+	font-size: 0.86em;
 	color: var(--rrn-rating-muted);
 }
 
@@ -369,7 +376,7 @@
 
 .rrn-rating-comment .rrn-auto-grow-textarea {
 	border-color: var(--rrn-rating-border);
-	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 1.5);
 	color: var(--rrn-rating-text);
 }
 
@@ -380,7 +387,7 @@
 .rrn-rating-counter {
 	align-self: flex-end;
 	color: var(--rrn-rating-muted);
-	font-size: 0.79em;
+	font-size: 0.86em;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -392,11 +399,10 @@
 
 .rrn-rating-btn {
 	padding: 8px 14px;
-	border-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	border-radius: calc(var(--rrn-ref-radius, 12px) / 1.5);
 	border: 1px solid transparent;
 	font-weight: 500;
 	cursor: pointer;
-	transition: opacity 0.12s ease;
 }
 
 .rrn-rating[data-layout="compact"] .rrn-rating-btn {
@@ -413,20 +419,15 @@
 	border-color: var(--rrn-rating-border);
 }
 
-.rrn-rating-btn:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
-}
-
 .rrn-rating-error {
 	margin: 0;
-	color: #dc2626;
+	color: var(--rrn-danger);
 	font-size: 0.93em;
 }
 
 .rrn-rating-success {
 	margin: 0;
-	color: var(--rrn-ref-success, #16a34a);
+	color: var(--rrn-success);
 	font-weight: 500;
 }
 
