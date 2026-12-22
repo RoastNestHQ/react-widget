@@ -94,7 +94,8 @@ html body button:where(.rrn-feedback-trigger-button) {
 
 	&[data-placement$="-bottom"] {
 		top: auto;
-		bottom: 24px;
+		/* Clear of a button in the corner, e.g. the referral widget. */
+		bottom: 88px;
 		transform: none;
 	}
 

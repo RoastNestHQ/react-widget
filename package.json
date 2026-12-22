@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "name": "@roastnest/react",
   "description": "Referral, feedback and rating widgets for a self-hosted RoastNest server",
   "main": "dist/index.js",

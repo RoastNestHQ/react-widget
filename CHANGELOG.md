@@ -5,6 +5,13 @@ All notable changes to `@roastnest/react` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-22
+
+### Fixed
+- Screenshots drew a grey 3px border around every element on sites with a `border: 0 solid` reset, which includes every site using Tailwind CSS.
+- Paragraphs, lists and headings were spaced wrongly in screenshots when their font size wasn't the default, and borders the color of default text took the color of their own text.
+- The feedback modal's button and the referral button no longer overlap in their default places.
+
 ## [2.0.0] - 2026-12-22
 
 ### Changed (breaking)

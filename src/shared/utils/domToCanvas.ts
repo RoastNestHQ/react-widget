@@ -35,6 +35,7 @@ const KEPT_ATTRIBUTES = new Set("type placeholder open colspan rowspan span star
 const INHERITED = /^(color|cursor|direction|font|letter|line|list|quotes|tab|text|visibility|white|word|overflow-wrap|hyphen|-webkit-(text|font|locale)|fill|stroke|marker|paint|clip-rule|dominant|border-(collapse|spacing)|-webkit-border|caption|empty|caret|accent|image-rendering|writing|unicode|shape-rendering)/;
 // Logical duplicates of physical properties, and things that must not run in a still.
 const SKIPPED_PROPERTIES = /(^|-)(inline|block)(-|$)|^(animation|transition|d$|cursor|will-change|content-visibility|view-transition|scroll|-webkit-user|user-select)/;
+const LINES = ["border-top", "border-right", "border-bottom", "border-left", "outline", "column-rule"];
 const TRANSPARENT = /^(transparent|rgba\(\d+, \d+, \d+, 0\))$/;
 const GREY = "#e4e4e7";
 
@@ -216,6 +217,14 @@ class PageCopy {
 			style = new Map();
 			const computed = getComputedStyle(probe);
 			for (let i = 0; i < computed.length; i++) style.set(computed[i], computed.getPropertyValue(computed[i]));
+			// Some defaults follow the text around them (a paragraph's margin is 1em, a
+			// border takes the text color). They are not a fixed value to compare with,
+			// so forget them: those properties are then always copied.
+			this.defaultsRoot.style.cssText = "font-size:23px;color:#123456";
+			for (const [name, value] of Array.from(style)) {
+				if (computed.getPropertyValue(name) !== value) style.delete(name);
+			}
+			this.defaultsRoot.style.cssText = "";
 			probe.remove();
 			this.defaults.set(key, style);
 		}
@@ -240,6 +249,11 @@ class PageCopy {
 			if (value !== defaults.get(name) || (inherited && value !== parentValues?.get(name))) style.set(name, value);
 		}
 		this.inheritedValues.set(computed, inheritedValues);
+		// `border: 0 solid` (every element under Tailwind) has the same width as no
+		// border at all, but "solid" on its own would be drawn 3px wide.
+		for (const line of LINES) {
+			if (style.has(`${line}-style`)) style.set(`${line}-width`, computed.getPropertyValue(`${line}-width`));
+		}
 		if (style.get("transform") === undefined) style.delete("transform-origin");
 		if (style.get("perspective") === undefined) style.delete("perspective-origin");
 		return style;
