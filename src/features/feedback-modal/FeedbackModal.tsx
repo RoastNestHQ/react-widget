@@ -327,7 +327,7 @@ function FeedbackModalInner(props: FeedbackModalProps) {
 					aria-haspopup="dialog"
 					onClick={() => setOpen(true)}
 					style={themeVars}
-					data-html2canvas-ignore="true"
+					data-roastnest-ignore="true"
 				>
 					{pickIcon(icons.trigger, DefaultIcons.trigger)}
 					{triggerMode !== "icon" && <p>{triggerLabel}</p>}

@@ -92,7 +92,7 @@ function RatingPopupSession({ request, theme, providerIcons, onSettle }: Session
 			closeIcon={icons.close}
 			style={theme}
 		>
-			<RatingCard state={state} layout="full" size="lg" titleId={titleId} autoFocus={popup.backdrop !== "none"} icons={icons} />
+			<RatingCard state={state} layout="full" size="lg" titleId={titleId} icons={icons} />
 			{autoHideActive && (
 				// The countdown is the bar's CSS animation: it pauses on hover
 				// (and while the tab is in the background) with no timer bookkeeping.

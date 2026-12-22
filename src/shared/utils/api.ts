@@ -1,10 +1,8 @@
 import { ScreenshotBlobs, ScreenshotType, User } from "../types";
 import PersonManager from "../../core/PersonManager";
-import config from "../../core/config/config";
+import { getWidgetApi } from "../../core/config/config";
 import { buildClientMetadata } from "./metadata";
 import { devLog } from "./devLog";
-
-const widgetAPI = config.widgetAPI;
 
 // Shared across every ApiInstance (FeedbackWidget and ReferralWidget each
 // create their own), keyed by siteId, so that if both widgets are mounted
@@ -89,30 +87,22 @@ function toApiUser(user: User) {
 }
 
 /**
- * Which identity to send with a feedback. A person RoastNest already handed
- * back (and who has an email on file) wins; otherwise the host's `setUser`
- * data is sent only when it carries an email.
+ * Which identity to send. Whoever `setUser` names wins: on a shared computer the
+ * person remembered from an earlier submission may be somebody else. A user id
+ * is enough, no email needed.
  */
 function resolveUserPayload(user?: User) {
-	const person = new PersonManager().getDetails();
+	if (user?.id || user?.email) return toApiUser(user);
 
-	if (person?.id && person.hasEmail) return person;
-	if (user?.email) return toApiUser(user);
-	return undefined;
+	const person = new PersonManager().getDetails();
+	const payload = { ...(person?.id && { id: person.id }), ...(user && toApiUser(user)) };
+	return Object.keys(payload).length > 0 ? payload : undefined;
 }
 
-/**
- * Identity for a rating. Unlike feedback, an email isn't needed: a user id
- * from `setUser` (or the person RoastNest handed back earlier) is enough, so
- * those raters don't show up as anonymous.
- */
-function resolveRatingUserPayload(user?: User) {
-	const person = new PersonManager().getDetails();
-	const payload = {
-		...(person?.id && { id: person.id }),
-		...(user && toApiUser(user)),
-	};
-	return Object.keys(payload).length > 0 ? payload : undefined;
+/** A 4xx won't change on retry, except "slow down" and timeouts. */
+function requestError(message: string, status: number) {
+	const noRetry = status >= 400 && status < 500 && status !== 408 && status !== 429;
+	return Object.assign(new Error(`${message} (${status})`), { noRetry });
 }
 
 class ApiInstance {
@@ -149,13 +139,13 @@ class ApiInstance {
 	 * is a second origin the embedding site would have to allow in its CSP
 	 * `connect-src` - and nothing in the install snippet tells them it exists,
 	 * since it only appears inside a signed URL at runtime. Sites with a
-	 * strict CSP silently failed every upload. `widgetAPI`'s origin is one
+	 * strict CSP silently failed every upload. The API's origin is one
 	 * they must already allow for the widget to work at all.
 	 */
 	private async uploadScreenshot(type: ScreenshotType, imageBlob: Blob) {
 		return this.retry(async () => {
 			const response = await fetch(
-				`${widgetAPI}/v1/upload-screenshot?type=${encodeURIComponent(type)}`,
+				`${getWidgetApi()}/v1/upload-screenshot?type=${encodeURIComponent(type)}`,
 				{
 					method: "POST",
 					headers: {
@@ -171,11 +161,7 @@ class ApiInstance {
 			// attempt for the same answer. Only 5xx and network faults are
 			// worth another try.
 			if (!response.ok) {
-				const error = new Error(`Screenshot upload failed (${response.status})`);
-				if (response.status >= 400 && response.status < 500) {
-					(error as Error & { noRetry?: boolean }).noRetry = true;
-				}
-				throw error;
+				throw requestError("Screenshot upload failed", response.status);
 			}
 
 			const parsedResponse = await response.json();
@@ -190,7 +176,7 @@ class ApiInstance {
 
 			const personManager = new PersonManager();
 
-			const response = await fetch(widgetAPI + "/v2/submit-feedback", {
+			const response = await fetch(`${getWidgetApi()}/v2/submit-feedback`, {
 				method: "POST",
 				headers: {
 					"X-Site-Code": this.siteId,
@@ -221,7 +207,7 @@ class ApiInstance {
 	/** Uploads a screen recording through the API (same CSP reasoning as screenshots). */
 	private async uploadRecording(blob: Blob, mimeType: string) {
 		return this.retry(async () => {
-			const response = await fetch(`${widgetAPI}/v1/upload-recording`, {
+			const response = await fetch(`${getWidgetApi()}/v1/upload-recording`, {
 				method: "POST",
 				headers: {
 					"X-Site-Code": this.siteId,
@@ -231,11 +217,7 @@ class ApiInstance {
 			});
 
 			if (!response.ok) {
-				const error = new Error(`Recording upload failed (${response.status})`);
-				if (response.status >= 400 && response.status < 500) {
-					(error as Error & { noRetry?: boolean }).noRetry = true;
-				}
-				throw error;
+				throw requestError("Recording upload failed", response.status);
 			}
 
 			const data = await response.json();
@@ -286,7 +268,7 @@ class ApiInstance {
 		return this.retry(async () => {
 			const personManager = new PersonManager();
 
-			const response = await fetch(`${widgetAPI}/v1/ratings`, {
+			const response = await fetch(`${getWidgetApi()}/v1/ratings`, {
 				method: "POST",
 				headers: {
 					"X-Site-Code": this.siteId,
@@ -294,19 +276,13 @@ class ApiInstance {
 				},
 				body: JSON.stringify({
 					...payload,
-					user: resolveRatingUserPayload(payload.user),
+					user: resolveUserPayload(payload.user),
 					metadata: buildClientMetadata(),
 				}),
 			});
 
 			if (!response.ok) {
-				const error = new Error(`Rating submission failed (${response.status})`);
-				// Same rule as uploadScreenshot: a 4xx is a validation or auth
-				// answer that won't change on retry.
-				if (response.status >= 400 && response.status < 500) {
-					(error as Error & { noRetry?: boolean }).noRetry = true;
-				}
-				throw error;
+				throw requestError("Rating submission failed", response.status);
 			}
 
 			const data = await response.json();
@@ -320,9 +296,8 @@ class ApiInstance {
 
 	async sendFeedback({ message, user, screenshotBlobs }: SendFeedbackProps) {
 		try {
-			if (!message || !screenshotBlobs || screenshotBlobs.length === 0) {
-				throw new Error("Message and screenshot blobs are required");
-			}
+			// A page that could not be captured is no reason to lose the message.
+			if (!message) throw new Error("Message is required");
 
 			const pending = screenshotBlobs.filter((s) => s.blob && s.type);
 
@@ -375,14 +350,14 @@ class ApiInstance {
 		if (cached) return cached as Promise<WidgetConfigResponse>;
 
 		const request = this.retry(async () => {
-			const response = await fetch(`${widgetAPI}/v1/config`, {
+			const response = await fetch(`${getWidgetApi()}/v1/config`, {
 				method: "POST",
 				headers: {
 					"X-Site-Code": this.siteId,
 				},
 			});
 
-			if (!response.ok) throw new Error("Error getting widget config");
+			if (!response.ok) throw requestError("Could not load the widget config", response.status);
 
 			const data = await response.json();
 			devLog("API", "POST /v1/config response", data);
@@ -404,7 +379,7 @@ class ApiInstance {
 	 */
 	async getReferralLink(payload: { visitorId: string; identity?: any; identityHash?: string }) {
 		return this.retry(async () => {
-			const response = await fetch(`${widgetAPI}/v1/referrals/link`, {
+			const response = await fetch(`${getWidgetApi()}/v1/referrals/link`, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
@@ -413,7 +388,7 @@ class ApiInstance {
 				body: JSON.stringify(payload)
 			});
 
-			if (!response.ok) throw new Error("Error getting referral link");
+			if (!response.ok) throw requestError("Could not load the referral link", response.status);
 
 			const data = await response.json();
 			devLog("API", "POST /v1/referrals/link response", data);
@@ -423,7 +398,7 @@ class ApiInstance {
 
 	async postReferralEvent(payload: any) {
 		return this.retry(async () => {
-			const response = await fetch(`${widgetAPI}/v1/referrals/events`, {
+			const response = await fetch(`${getWidgetApi()}/v1/referrals/events`, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
@@ -432,7 +407,7 @@ class ApiInstance {
 				body: JSON.stringify(payload),
 			});
 
-			if (!response.ok) throw new Error(`Error posting referral event: ${response.statusText}`);
+			if (!response.ok) throw requestError("Referral event was rejected", response.status);
 
 			// Some webhook responses might be empty
 			const text = await response.text();

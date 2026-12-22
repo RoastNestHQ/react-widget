@@ -33,7 +33,8 @@ const Notification: React.FC = () => {
     const { customize, icons, active, triggerButtonHidden } = useFeedbackContext();
 
     // Use customized messages or default ones
-    const messages = customize?.notifications?.messages || DEFAULT_FEEDBACK_CONFIG?.notifications?.messages || [];
+    const messagesRef = useRef<NotificationMessage[]>([]);
+    messagesRef.current = customize?.notifications?.messages || DEFAULT_FEEDBACK_CONFIG?.notifications?.messages || [];
     const repeatDelay = customize?.notifications?.repeatDelay ?? DEFAULT_FEEDBACK_CONFIG?.notifications?.repeatDelay ?? 15;
     const displayDuration =
         customize?.notifications?.displayDuration ?? DEFAULT_FEEDBACK_CONFIG?.notifications?.displayDuration ?? 5;
@@ -65,7 +66,7 @@ const Notification: React.FC = () => {
 
     // Get a random message from the list
     const getRandomMessage = useCallback((): NotificationMessage | undefined => {
-        if (!messages?.length) return undefined;
+        const messages = messagesRef.current;
         return messages[Math.floor(Math.random() * messages.length)];
     }, []);
 
@@ -93,6 +94,8 @@ const Notification: React.FC = () => {
             return;
         }
 
+        let hideTimer: ReturnType<typeof setTimeout>;
+
         // Set interval to show notifications
         const interval = setInterval(() => {
             // Get a random message
@@ -107,15 +110,17 @@ const Notification: React.FC = () => {
             setIsVisible(true);
 
             // Hide after display duration
-            const timeout = setTimeout(() => setIsVisible(false), displayDuration * 1000);
-
-            return () => clearTimeout(timeout);
+            clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => setIsVisible(false), displayDuration * 1000);
         }, repeatDelay * 1000);
 
         intervalRef.current = interval;
 
-        return () => clearInterval(interval);
-    }, [getRandomMessage, active, triggerButtonHidden, customize?.notifications?.enable]);
+        return () => {
+            clearInterval(interval);
+            clearTimeout(hideTimer);
+        };
+    }, [getRandomMessage, active, triggerButtonHidden, customize?.notifications?.enable, repeatDelay, displayDuration]);
 
     // Handle hiding the notification
     const handleHideNotification = () => {
@@ -148,11 +153,11 @@ const Notification: React.FC = () => {
             className={clsx(CLASS_NAMES.global.notification, CLASS_NAMES.global.avoidElement)}
         >
             <div className="message" data-type={currentMessage?.type}>
-                {!customize?.notifications?.allowDismissal && (
+                {customize?.notifications?.allowDismissal !== false && (
                     <button
                         type="button"
                         className="close-btn"
-                        title="hide notification"
+                        aria-label="Hide this message"
                         onClick={handleHideNotification}
                     >
                         &#10006;
@@ -162,7 +167,7 @@ const Notification: React.FC = () => {
                     const icon = pickIcon(icons?.notification?.[currentMessage.type], renderIcon(currentMessage.type));
                     return icon === null || icon === false ? null : <span className="icon">{icon}</span>;
                 })()}
-                <p className="text">{currentMessage?.message?.substring(0, 50)}</p>
+                <p className="text">{currentMessage?.message}</p>
             </div>
         </div>
     );

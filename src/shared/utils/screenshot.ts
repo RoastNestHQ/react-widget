@@ -1,7 +1,4 @@
 import { CLASS_NAMES } from "../../utils/classNames";
-import getBackgroundColor from "../../utils/getBackgroundColor";
-
-const TARGET_ATTR = "data-screenshot-target";
 
 // Widget UI never appears in a screenshot.
 const IGNORED_CLASS_NAMES = [
@@ -11,8 +8,13 @@ const IGNORED_CLASS_NAMES = [
 	CLASS_NAMES.global.avoidElement,
 ];
 
-function isIgnored(el: Element) {
-	return el.hasAttribute("data-html2canvas-ignore") || IGNORED_CLASS_NAMES.some((cn) => el.classList.contains(cn));
+function ignore(el: Element) {
+	return (
+		el.hasAttribute("data-roastnest-ignore") ||
+		// Sites that hid things from screenshots before 2.0 used this name.
+		el.hasAttribute("data-html2canvas-ignore") ||
+		IGNORED_CLASS_NAMES.some((cn) => el.classList.contains(cn))
+	);
 }
 
 function toPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -21,43 +23,19 @@ function toPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 	});
 }
 
-async function loadHtml2Canvas() {
-	return (await import("html2canvas-pro")).default;
-}
+// Loaded on first use, so it costs nothing until someone takes a screenshot.
+const loadEngine = async () => (await import("./domToCanvas")).domToCanvas;
 
-/** Screenshot of one element, on its own resolved background. */
+/** Screenshot of one element, on whatever is really behind it. */
 export async function captureElementScreenshot(element: HTMLElement): Promise<Blob> {
-	const html2canvas = await loadHtml2Canvas();
-	const canvas = await html2canvas(element, { backgroundColor: getBackgroundColor(element) });
-	return toPngBlob(canvas);
+	const domToCanvas = await loadEngine();
+	const { left, top, width, height } = element.getBoundingClientRect();
+	const area = { x: left + window.scrollX, y: top + window.scrollY, width, height };
+	return toPngBlob(await domToCanvas({ area, ignore }));
 }
 
-/**
- * Screenshot of the whole page. With `highlight`, that element gets a red
- * dashed outline in the picture (only in the clone - the live page is untouched).
- */
+/** Screenshot of the whole page, optionally with one element outlined in red. */
 export async function captureFullPageScreenshot(options: { highlight?: HTMLElement } = {}): Promise<Blob> {
-	const html2canvas = await loadHtml2Canvas();
-	const { highlight } = options;
-
-	if (highlight) highlight.setAttribute(TARGET_ATTR, "true");
-
-	try {
-		const canvas = await html2canvas(document.body, {
-			useCORS: true,
-			foreignObjectRendering: true,
-			ignoreElements: isIgnored,
-			onclone: (clonedDocument) => {
-				if (!highlight) return;
-				const clonedElement = clonedDocument.querySelector(`[${TARGET_ATTR}="true"]`) as HTMLElement | null;
-				if (clonedElement) {
-					clonedElement.style.outline = "4px dashed red";
-					clonedElement.style.outlineOffset = "2px";
-				}
-			},
-		});
-		return await toPngBlob(canvas);
-	} finally {
-		if (highlight) highlight.removeAttribute(TARGET_ATTR);
-	}
+	const domToCanvas = await loadEngine();
+	return toPngBlob(await domToCanvas({ ignore, highlight: options.highlight }));
 }

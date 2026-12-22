@@ -1,5 +1,5 @@
 .rrn-rating {
-	--rrn-rating-primary: var(--rrn-ref-primary, #5e2f1d);
+	--rrn-rating-primary: var(--rrn-ref-primary, #18181b);
 	/* Unset theme values fall back to the host page's own colors. */
 	--rrn-rating-text: var(--rrn-ref-text, currentColor);
 	--rrn-rating-muted: var(--rrn-ref-muted, color-mix(in srgb, currentColor 60%, transparent));
@@ -220,7 +220,7 @@
 .rrn-rating-range-option[aria-checked="true"] {
 	background: var(--rrn-rating-primary);
 	border-color: var(--rrn-rating-primary);
-	color: #ffffff;
+	color: var(--rrn-on-primary, #ffffff);
 }
 
 .rrn-rating-end-labels {
@@ -405,7 +405,7 @@
 
 .rrn-rating .rrn-rating-btn-primary {
 	background: var(--rrn-rating-primary);
-	color: #ffffff;
+	color: var(--rrn-on-primary, #ffffff);
 }
 
 .rrn-rating .rrn-rating-btn-ghost {

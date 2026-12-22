@@ -7,7 +7,8 @@ export interface FeedbackContextType {
     windowSize: Size;
     triggerButtonHidden: boolean;
     selected: SelectedElement;
-    screenshotBlobs: ScreenshotBlobs;
+    /** Resolves once the picked element has been captured (empty if that failed). */
+    getScreenshots: () => Promise<ScreenshotBlobs>;
     customize?: FeedbackCustomizeProps;
     icons?: FeedbackIcons;
     onFormSubmit?: FormSubmitHandler;

@@ -1,7 +1,7 @@
 /* Modal ------------------------------------------------------------------- */
 
 .rrn-fbm {
-	--rrn-fbm-primary: var(--rrn-ref-primary, #5e2f1d);
+	--rrn-fbm-primary: var(--rrn-ref-primary, #18181b);
 	--rrn-fbm-text: var(--rrn-ref-text, #111111);
 	--rrn-fbm-muted: var(--rrn-ref-muted, #6b7280);
 	--rrn-fbm-border: var(--rrn-ref-border, #e5e7eb);
@@ -195,7 +195,7 @@
 
 .rrn-fbm .rrn-fbm-btn-primary {
 	background: var(--rrn-fbm-primary);
-	color: #ffffff;
+	color: var(--rrn-on-primary, #ffffff);
 }
 
 .rrn-fbm .rrn-fbm-btn-ghost {
@@ -240,14 +240,6 @@
 	overflow: hidden;
 	clip: rect(0, 0, 0, 0);
 	white-space: nowrap;
-}
-
-/* Trigger ------------------------------------------------------------------- */
-
-.rrn-fbm-trigger {
-	border: none;
-	font: inherit;
-	color: var(--rrn-clr-50);
 }
 
 /* Element picker hint ------------------------------------------------------ */
@@ -307,6 +299,14 @@
 
 .rrn-fbm-recording-time {
 	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+	.rrn-fbm .rrn-fbm-input,
+	.rrn-fbm .rrn-fbm-textarea {
+		/* 16px stops iOS zooming in when a field is focused. */
+		font-size: 16px;
+	}
 }
 
 .rrn-fbm-recording-stop {

@@ -39,7 +39,7 @@
 /* Backdrop ---------------------------------------------------------------- */
 
 .rrn-dialog-layer[data-backdrop="dim"] {
-	background-color: rgba(0, 0, 0, 0.35);
+	background-color: var(--rrn-dialog-backdrop, rgba(0, 0, 0, 0.45));
 }
 
 .rrn-dialog-layer[data-backdrop="blur"] {
@@ -68,15 +68,20 @@
 
 	position: relative;
 	width: 100%;
-	max-width: 420px;
+	max-width: var(--rrn-dialog-width, 420px);
 	max-height: calc(100vh - 2 * var(--rrn-dialog-edge));
+	max-height: calc(100dvh - 2 * var(--rrn-dialog-edge));
+	overscroll-behavior: contain;
+	outline: none;
 	overflow: auto;
 	padding: 24px;
 	background-color: var(--rrn-ref-bg, #ffffff);
 	color: var(--rrn-ref-text, #111111);
 	border: 1px solid var(--rrn-ref-border, transparent);
-	border-radius: var(--rrn-ref-radius, 12px);
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+	border-radius: calc(var(--rrn-ref-radius, 12px) * 1.25);
+	box-shadow:
+		0 2px 6px rgba(0, 0, 0, 0.08),
+		0 24px 60px rgba(0, 0, 0, 0.24);
 	animation: rrn-dialog-enter 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
@@ -106,12 +111,12 @@
 	cursor: pointer;
 }
 
-.rrn-dialog-close:hover {
+.rrn-dialog .rrn-dialog-close:hover {
 	background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .rrn-dialog-close:focus-visible {
-	outline: 2px solid var(--rrn-ref-primary, #5e2f1d);
+	outline: 2px solid var(--rrn-ref-primary, #18181b);
 	outline-offset: 2px;
 }
 

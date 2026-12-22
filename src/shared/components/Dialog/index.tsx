@@ -21,8 +21,9 @@ export interface DialogProps {
 	 */
 	hidden?: boolean;
 	onRequestClose: () => void;
-	/** id of the element that names the dialog. */
-	labelledBy: string;
+	/** id of the element that names the dialog, or a `label`. */
+	labelledBy?: string;
+	label?: string;
 	closeIcon?: React.ReactNode;
 	className?: string;
 	/** Theme CSS variables, applied to the layer. */
@@ -48,6 +49,7 @@ export function Dialog({
 	hidden = false,
 	onRequestClose,
 	labelledBy,
+	label,
 	closeIcon,
 	className,
 	style,
@@ -72,6 +74,13 @@ export function Dialog({
 
 	const stateRef = useRef({ closing, hidden, onRequestClose });
 	stateRef.current = { closing, hidden, onRequestClose };
+
+	// Move focus in, unless the content already did. The dialog itself rather than
+	// its first button, so nothing looks chosen before the user acts.
+	useEffect(() => {
+		const dialog = dialogRef.current;
+		if (modal && dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+	}, [modal]);
 
 	useEffect(() => {
 		return () => {
@@ -118,13 +127,15 @@ export function Dialog({
 			onMouseDown={(e) => {
 				if (modal && closeOnBackdropClick && e.target === e.currentTarget) onRequestClose();
 			}}
-			data-html2canvas-ignore="true"
+			data-roastnest-ignore="true"
 		>
 			<div
 				ref={dialogRef}
 				role="dialog"
 				aria-modal={modal}
 				aria-labelledby={labelledBy}
+				aria-label={label}
+				tabIndex={-1}
 				className={clsx("rrn-dialog", stateClass, className)}
 				onKeyDown={onKeyDown}
 				onFocus={() => (focusInsideRef.current = true)}
@@ -155,7 +166,7 @@ function trapFocus(event: React.KeyboardEvent, container: HTMLElement | null) {
 	const first = focusable[0];
 	const last = focusable[focusable.length - 1];
 
-	if (event.shiftKey && document.activeElement === first) {
+	if (event.shiftKey && (document.activeElement === first || document.activeElement === container)) {
 		event.preventDefault();
 		last.focus();
 	} else if (!event.shiftKey && document.activeElement === last) {

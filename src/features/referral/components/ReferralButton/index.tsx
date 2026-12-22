@@ -1,55 +1,42 @@
-import React from 'react';
-import clsx from 'clsx';
-import { CLASS_NAMES } from '../../../../utils/classNames';
-import { pickIcon } from '../../../../shared/utils/icon';
-import './styles.css';
+import React from "react";
+import clsx from "clsx";
+import { CLASS_NAMES } from "../../../../utils/classNames";
+import { pickIcon } from "../../../../shared/utils/icon";
+import "../../../feedback/components/WidgetTriggerButton/styles.css";
+import "./styles.css";
 
 interface ReferralButtonProps {
-  onClick: () => void;
-  position: 'left-center' | 'left-bottom' | 'right-center' | 'right-bottom' | 'bottom-left' | 'bottom-right' | 'bottom-center';
-  label?: string;
-  icon?: React.ReactNode;
-  mode?: 'icon' | 'text' | 'both';
-  style?: React.CSSProperties;
+	onClick: () => void;
+	position: "left-center" | "left-bottom" | "right-center" | "right-bottom" | "bottom-left" | "bottom-right" | "bottom-center";
+	label?: string;
+	icon?: React.ReactNode;
+	mode?: "icon" | "text" | "both";
+	style?: React.CSSProperties;
 }
 
-const ReferralButton: React.FC<ReferralButtonProps> = ({ 
-  onClick, 
-  position, 
-  label,
-  icon,
-  mode = 'both',
-  style
-}) => {
-  const isIconOnly = mode === 'icon';
-  const isTextOnly = mode === 'text';
+export const GiftIcon = () => (
+	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+		<rect x="3" y="8" width="18" height="4" rx="1" />
+		<path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+		<path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+	</svg>
+);
 
-  const defaultIcon = (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-      <circle cx="12" cy="7" r="4"></circle>
-      <path d="M16 11h6"></path>
-      <path d="M19 8v6"></path>
-    </svg>
-  );
-
-
-  return (
-    <div
-      className={clsx(CLASS_NAMES.feedback.triggerButton, CLASS_NAMES.global.avoidElement, CLASS_NAMES.referral.btn)}
-      data-placement={position}
-      data-mode={isIconOnly ? 'icon' : undefined}
-      onClick={onClick}
-      style={style}
-      aria-label={label || "Open referral popup"}
-      data-html2canvas-ignore="true"
-    >
-      {!isTextOnly && pickIcon(icon, defaultIcon)}
-      {!isIconOnly && label && (
-        <p>{label}</p>
-      )}
-    </div>
-  );
-};
+const ReferralButton: React.FC<ReferralButtonProps> = ({ onClick, position, label, icon, mode = "both", style }) => (
+	<button
+		type="button"
+		className={clsx(CLASS_NAMES.feedback.triggerButton, CLASS_NAMES.global.avoidElement, CLASS_NAMES.referral.btn)}
+		data-placement={position}
+		data-mode={mode === "icon" ? "icon" : undefined}
+		onClick={onClick}
+		style={style}
+		aria-label={label || "Open referral popup"}
+		aria-haspopup="dialog"
+		data-roastnest-ignore="true"
+	>
+		{mode !== "text" && pickIcon(icon, <GiftIcon />)}
+		{mode !== "icon" && label && <p>{label}</p>}
+	</button>
+);
 
 export default ReferralButton;

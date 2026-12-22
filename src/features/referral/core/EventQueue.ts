@@ -52,21 +52,23 @@ export class EventQueue {
     const queue = this.getAll();
     if (queue.length === 0) return;
 
-    const remaining: QueuedEvent[] = [];
-
+    // One at a time, so events queued meanwhile are not overwritten.
     for (const event of queue) {
       try {
         await transport.send(event.payload);
+        this.dequeue(event.id);
       } catch (err) {
-        event.retryCount += 1;
-        if (event.retryCount <= this.MAX_RETRIES) {
-          remaining.push(event);
-        }
+        const givenUp = event.retryCount >= this.MAX_RETRIES || (err as { noRetry?: boolean })?.noRetry;
+        if (givenUp) this.dequeue(event.id);
+        else this.countRetry(event.id);
       }
     }
+  }
 
+  private countRetry(id: string): void {
     try {
-      localStorage.setItem(this.KEY, JSON.stringify(remaining));
+      const queue = this.getAll().map((e) => (e.id === id ? { ...e, retryCount: e.retryCount + 1 } : e));
+      localStorage.setItem(this.KEY, JSON.stringify(queue));
     } catch (e) {}
   }
 

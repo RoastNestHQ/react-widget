@@ -81,10 +81,17 @@ export function useScreenRecorder({ maxDurationSec, audio }: { maxDurationSec: n
 
 		streamRef.current = stream;
 		const mimeType = pickMimeType();
-		const recorder = new MediaRecorder(stream, {
-			...(mimeType && { mimeType }),
-			videoBitsPerSecond: 1_200_000,
-		});
+		let recorder: MediaRecorder;
+		try {
+			recorder = new MediaRecorder(stream, {
+				...(mimeType && { mimeType }),
+				videoBitsPerSecond: 1_200_000,
+			});
+		} catch (error) {
+			cleanup(); // or the screen would stay shared
+			setStatus("idle");
+			throw error;
+		}
 		recorderRef.current = recorder;
 
 		const chunks: Blob[] = [];

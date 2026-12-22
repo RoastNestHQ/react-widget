@@ -1,16 +1,4 @@
-/* The feedback trigger is a <div>; this one is a real <button>, so reset
-   the UA button styles it would otherwise pick up. */
-.rrn-rating-trigger {
-	border: none;
-	font: inherit;
-	color: var(--rrn-clr-50);
-}
-
+/* Looks come from the shared trigger styles. */
 .rrn-rating-trigger svg {
 	flex-shrink: 0;
-}
-
-.rrn-rating-trigger:focus-visible {
-	outline: 2px solid var(--rrn-clr-600) !important;
-	outline-offset: 2px;
 }

@@ -61,7 +61,7 @@ function RatingTriggerInner({ ratingKey, label, placement, mode, icon, hideWhenR
 			aria-expanded={open}
 			onClick={onClick}
 			style={surfaceThemeVars(context.theme)}
-			data-html2canvas-ignore="true"
+			data-roastnest-ignore="true"
 		>
 			{pickIcon(icon !== undefined ? icon : context.icons?.trigger, <StarIcon />)}
 			{buttonMode !== "icon" && <p>{buttonLabel}</p>}

@@ -1,141 +1,100 @@
-:where(.rrn-feedback-form) {
-    width: 100vw;
-    padding: 16px;
-    max-width: 420px;
-    border-radius: 8px;
-    position: relative;
-    background: var(--rrn-clr-50);
-    border: 1px solid var(--rrn-clr-200);
+/* `:where` keeps these easy to override with the class names you pass. */
+:where(.rrn-feedback-form, .rrn-feedback-form-success) {
+    --rrn-form-radius: calc(var(--rrn-clr-radius, 12px) / 2);
+
     display: grid;
-    gap: 8px;
+    gap: 12px;
+    width: min(380px, calc(100vw - 24px));
+    padding: 16px;
+    border: 1px solid var(--rrn-clr-200);
+    border-radius: var(--rrn-clr-radius, 12px);
+    background: var(--rrn-clr-50);
+    color: var(--rrn-clr-900);
+    font-family: var(--rrn-clr-font, inherit);
+    font-size: 14px;
+    line-height: 1.45;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24);
 
     .form-inputs {
-        margin-bottom: 4px;
+        display: grid;
+        gap: 8px;
+    }
 
-        .email-input {
-            width: 100%;
-            outline: none;
-            margin-top: 12px;
-            line-height: 1.4;
-            padding: 8px 10px;
-            border-radius: 4px;
-            font-family: inherit;
-            background: transparent;
-            color: var(--rrn-clr-900);
-            font-size: calc(14 / 16 * 1rem);
-            border: 1px solid var(--rrn-clr-600);
+    .email-input,
+    .rrn-auto-grow-textarea {
+        width: 100%;
+        margin: 0;
+        padding: 9px 11px;
+        border: 1px solid var(--rrn-clr-200);
+        border-radius: var(--rrn-form-radius);
+        outline: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+
+        &:focus {
+            border-color: var(--rrn-clr-600);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--rrn-clr-600) 15%, transparent);
         }
-        .note {
-            margin-top: 4px;
-            line-height: 1.4;
-            font-size: calc(12 / 16 * 1rem);
+
+        @media (max-width: 480px) {
+            font-size: 16px; /* stops iOS zooming in on focus */
         }
     }
-    .form-btns {
+
+    .form-btns,
+    .btns-group {
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-end;
+        gap: 8px;
 
         button {
-            outline: none;
-            line-height: 1.2;
-            font-weight: 300;
-            padding: 8px 12px;
-            border-radius: 4px;
-            font-size: calc(14 / 16 * 1rem);
+            margin: 0;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: var(--rrn-form-radius);
+            font: inherit;
+            font-weight: 500;
+            cursor: pointer;
 
-            &:focus {
-                box-shadow: 0 0 0 1px var(--rrn-clr-100), 0 0 0 2px var(--rrn-clr-600);
+            &:focus-visible {
+                outline: 2px solid var(--rrn-clr-600);
+                outline-offset: 2px;
+            }
+
+            &:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
             }
 
             &:first-of-type {
+                border-color: var(--rrn-clr-200);
                 background: transparent;
-                color: var(--rrn-clr-600);
-                border: 1px solid var(--rrn-clr-600);
-
-                &:active {
-                    background: var(--rrn-clr-300);
-                }
+                color: inherit;
             }
 
             &:last-of-type {
-                color: var(--rrn-clr-50);
                 background: var(--rrn-clr-600);
-
-                &:active {
-                    opacity: 0.75;
-                }
+                color: var(--rrn-on-primary, #ffffff);
             }
         }
     }
-}
-
-:where(.rrn-feedback-form-success) {
-    width: 100vw;
-    padding: 16px;
-    max-width: 320px;
-    padding-top: 8px;
-    border-radius: 8px;
-    background: var(--rrn-clr-100);
-    display: grid;
-    gap: 8px;
 
     .content-group {
-        width: 100%;
-        display: flex;
-        padding-block: 24px;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
+        display: grid;
+        justify-items: center;
         gap: 8px;
+        padding: 16px 0 8px;
 
         svg {
-            width: 48px;
-            height: 48px;
-            color: #00a819;
+            width: 40px;
+            height: 40px;
+            color: #16a34a;
         }
 
         p {
-            margin: 0px;
-            font-size: calc(16 / 16 * 1rem);
-            color: var(--rrn-clr-900);
-            text-align: center;
-            font-weight: 500;
-        }
-    }
-
-    .btns-group {
-        display: flex;
-        justify-content: space-between;
-
-        button {
-            outline: none;
-            font-weight: 300;
-            padding: 8px 16px;
-            border-radius: 4px;
-            font-size: calc(14 / 16 * 1rem);
-
-            &:focus {
-                box-shadow: 0 0 0 1px var(--rrn-clr-100), 0 0 0 2px var(--rrn-clr-600);
-            }
-
-            &:first-of-type {
-                background: transparent;
-                color: var(--rrn-clr-600);
-                border: 1px solid var(--rrn-clr-600);
-
-                &:active {
-                    background: var(--rrn-clr-300);
-                }
-            }
-
-            &:last-of-type {
-                color: var(--rrn-clr-50);
-                background: var(--rrn-clr-600);
-
-                &:active {
-                    opacity: 0.75;
-                }
-            }
+            margin: 0;
+            font-weight: 600;
         }
     }
 }

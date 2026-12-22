@@ -1,6 +1,6 @@
 import React from "react";
 import { WidgetTheme } from "../../shared/types";
-import { buildThemeVars } from "../referral/components/ReferralWidget/styles";
+import { buildThemeVars, readableOn } from "../referral/components/ReferralWidget/styles";
 
 const VAR_BY_KEY: Record<keyof WidgetTheme, string> = {
 	primaryColor: "--rrn-ref-primary",
@@ -27,6 +27,7 @@ export function inlineThemeVars(theme?: WidgetTheme): React.CSSProperties {
 		const value = theme[key];
 		if (value) vars[VAR_BY_KEY[key]] = value;
 	});
+	if (theme.primaryColor) vars["--rrn-on-primary"] = readableOn(theme.primaryColor);
 	return vars as React.CSSProperties;
 }
 

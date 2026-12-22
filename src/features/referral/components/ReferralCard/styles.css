@@ -1,186 +1,173 @@
 .rrn-referral-card {
+	--rrn-card-radius: calc(var(--rrn-ref-radius, 12px) / 1.5);
+
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	font-family: var(
-		--rrn-ref-font,
-		-apple-system,
-		BlinkMacSystemFont,
-		"Segoe UI",
-		Roboto,
-		Helvetica,
-		Arial,
-		sans-serif
-	);
-	color: var(--rrn-ref-text, #1a1a1a);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--rrn-ref-text, #111111);
 	text-align: left;
 }
 
 .rrn-referral-header {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	margin-bottom: 8px;
-}
-
-.rrn-referral-content {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
+	/* Clear the dialog's close button. */
+	padding-right: 32px;
 }
 
 .rrn-referral-app-icon {
-	width: 40px;
-	height: 40px;
-	background-color: #f5f5f5;
-	border-radius: 10px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	color: #333;
-}
-
-.rrn-referral-app-name {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 700;
-	color: var(--rrn-ref-muted, #666);
+	width: 40px;
+	height: 40px;
+	margin-bottom: 12px;
+	border-radius: 10px;
+	overflow: hidden;
+	background: color-mix(in srgb, var(--rrn-ref-text, #111111) 7%, transparent);
 }
 
 .rrn-referral-message {
 	margin: 0;
+	font: inherit;
 	font-size: 18px;
 	font-weight: 600;
-	line-height: 1.4;
-	color: var(--rrn-ref-muted, #666);
-}
-
-.rrn-referral-referrer-name {
-	color: #000;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	color: inherit;
 }
 
 .rrn-referral-submessage {
+	margin: 4px 0 0;
+	color: var(--rrn-ref-muted, #6b7280);
+}
+
+.rrn-referral-rewards {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
 	margin: 0;
-	font-size: 14px;
-	color: var(--rrn-ref-muted, #666);
-	line-height: 1.5;
+}
+
+.rrn-referral-rewards > div {
+	min-width: 0;
+	padding: 12px 14px;
+	border-radius: var(--rrn-card-radius);
+	background: color-mix(in srgb, var(--rrn-ref-primary, #18181b) 7%, transparent);
+}
+
+.rrn-referral-rewards dt {
+	font-size: 12px;
+	color: var(--rrn-ref-muted, #6b7280);
 }
 
 .rrn-referral-reward-amount {
-	font-weight: 700;
-	color: #000;
-}
-
-.rrn-referral-copy-block {
-	border: 1px solid #eaeaea;
-	border-radius: 8px;
-	overflow: hidden;
+	margin: 0;
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
 }
 
 .rrn-referral-copy-label {
-	background-color: #f9f9f9;
-	padding: 8px 12px;
-	font-size: 12px;
-	font-weight: 600;
-	color: #555;
-	border-bottom: 1px solid #eaeaea;
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
+	margin-bottom: 6px;
+	font-size: 13px;
+	font-weight: 500;
 }
 
 .rrn-referral-copy-content {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	padding: 12px;
-	background-color: var(--rrn-ref-code, #fff);
-	gap: 12px;
+	gap: 4px;
+	padding: 4px 4px 4px 12px;
+	border: 1px solid var(--rrn-ref-border, #e5e7eb);
+	border-radius: var(--rrn-card-radius);
+	background: var(--rrn-ref-code, #f9fafb);
 }
 
-.rrn-referral-code-content {
-	background-color: #fdfae5; /* light yellow */
+.rrn-referral-copy-content:focus-within {
+	border-color: var(--rrn-ref-primary, #18181b);
 }
 
-.rrn-referral-mono-text {
-	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-	font-weight: 700;
-	font-size: 16px;
-	letter-spacing: 1px;
-	color: #000;
-}
-
-.rrn-referral-link-text {
-	font-size: 14px;
-	color: #3b82f6;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	cursor: pointer;
-	color: var(--rrn-ref-accent, #3b82f6);
-}
-
-.rrn-referral-action-btn {
-	background: #f0f0f0;
+.rrn-referral-card .rrn-referral-link-text {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
 	border: none;
-	border-radius: 6px;
-	padding: 6px 12px;
-	font-size: 13px;
-	font-weight: 600;
-	cursor: pointer;
-	color: #333;
-	transition: all 0.2s ease;
+	outline: none;
+	box-shadow: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-overflow: ellipsis;
+}
+
+.rrn-referral-card button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	margin: 0;
+	border: 1px solid transparent;
+	font: inherit;
+	font-weight: 500;
 	white-space: nowrap;
+	cursor: pointer;
+	transition: filter 0.15s ease;
 }
 
-.rrn-referral-action-btn:hover {
-	background: #e0e0e0;
+.rrn-referral-card button:hover {
+	filter: brightness(1.12);
 }
 
-.rrn-referral-action-btn.rrn-referral-copied {
-	background: #10b981;
-	color: #fff;
+.rrn-referral-card button:focus-visible {
+	outline: 2px solid var(--rrn-ref-primary, #18181b);
+	outline-offset: 2px;
+}
+
+.rrn-referral-card .rrn-referral-action-btn {
+	padding: 7px 12px;
+	border-radius: calc(var(--rrn-card-radius) - 2px);
+	background: color-mix(in srgb, var(--rrn-ref-text, #111111) 8%, var(--rrn-ref-bg, #ffffff));
+	color: inherit;
+}
+
+.rrn-referral-card button[data-copied="true"] {
+	color: var(--rrn-ref-success, #16a34a);
 }
 
 .rrn-referral-actions-row {
 	display: flex;
-	gap: 12px;
-	margin-top: 8px;
-}
-
-.rrn-referral-primary-btn,
-.rrn-referral-secondary-btn {
-	flex: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
 	gap: 8px;
-	padding: 12px;
-	border-radius: 8px;
-	font-size: 15px;
-	font-weight: 600;
-	cursor: pointer;
-	border: none;
-	transition: opacity 0.2s;
 }
 
-.rrn-referral-primary-btn {
-	background-color: var(--rrn-ref-primary, #000);
-	color: #fff;
+.rrn-referral-card .rrn-referral-primary-btn,
+.rrn-referral-card .rrn-referral-secondary-btn {
+	flex: 1;
+	padding: 10px 14px;
+	border-radius: var(--rrn-card-radius);
 }
 
-.rrn-referral-secondary-btn {
-	background-color: transparent;
-	color: var(--rrn-ref-text, #333);
-	border: 1px solid var(--rrn-ref-border, #eaeaea);
+.rrn-referral-card .rrn-referral-primary-btn {
+	background: var(--rrn-ref-primary, #18181b);
+	color: var(--rrn-on-primary, #ffffff);
 }
 
-.rrn-referral-primary-btn:hover,
-.rrn-referral-secondary-btn:hover {
-	opacity: 0.9;
+.rrn-referral-card .rrn-referral-secondary-btn {
+	border-color: var(--rrn-ref-border, #e5e7eb);
+	background: transparent;
+	color: inherit;
 }
 
 .rrn-referral-expiry-note {
-	text-align: center;
 	font-size: 12px;
-	color: #888;
+	text-align: center;
+	color: var(--rrn-ref-muted, #6b7280);
+}
+
+/* 16px stops iOS zooming in when the field is focused. */
+@media (max-width: 480px) {
+	.rrn-referral-card .rrn-referral-link-text {
+		font-size: 16px;
+	}
 }

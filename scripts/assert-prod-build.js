@@ -16,12 +16,8 @@ const contents = fs.readFileSync(distFile, "utf8");
 
 const failures = [];
 
-if (!contents.includes("https://api.roastnest.com/api/widget")) {
-	failures.push("Production API URL (https://api.roastnest.com/api/widget) not found in dist/index.mjs.");
-}
-
-if (/https:\/\/[a-zA-Z0-9.-]*\.ngrok[a-zA-Z0-9./_-]*/.test(contents)) {
-	failures.push("dist/index.mjs contains an ngrok URL - this is a dev build, not production.");
+if (/https?:\/\/[a-zA-Z0-9.-]*(roastnest\.com|ngrok)/.test(contents)) {
+	failures.push("dist/index.mjs contains a hard-coded server address. The server must come from the site prop.");
 }
 
 if (contents.includes("[Roastnest][")) {
