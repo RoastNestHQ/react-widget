@@ -19,6 +19,7 @@ The official React SDK for [Roastnest](https://roastnest.com). A unified, lightw
 - [Referral Widget](#referral-widget)
   - [Basic Setup](#basic-setup-1)
   - [Auto-generated Referral Links & Validation](#auto-generated-referral-links--validation)
+  - [Who the link belongs to](#who-the-link-belongs-to)
   - [useReferral Hook & Conversion Tracking](#usereferral-hook--conversion-tracking)
   - [Referral Lifecycle Visualizer](#referral-lifecycle-visualizer)
 - [Feedback Modal](#feedback-modal)
@@ -30,6 +31,8 @@ The official React SDK for [Roastnest](https://roastnest.com). A unified, lightw
   - [Rating configuration](#rating-configuration)
   - [Custom UI with useRatingState](#custom-ui-with-useratingstate)
 - [Controlling Widgets](#controlling-widgets)
+- [Theming](#theming)
+- [Upgrading from 1.x](#upgrading-from-1x)
 - [Custom Icons](#custom-icons)
 - [License](#license)
 
@@ -206,6 +209,19 @@ function InvitePage() {
 - **Auto-Appending Parameter**: In `self-hosted` mode, when you provide `referralLink="https://myapp.com/invite"`, the SDK will automatically append the generated referral code as a query param (e.g., `https://myapp.com/invite?ref=AYUSH123`).
 - **Domain Matching**: For safety in `self-hosted` mode, the domain of the `referralLink` must match `window.location.hostname`. If they do not match, the widget will log a `console.error` and degrade gracefully by returning `null` to avoid breaking the user's webpage. Domain matching is not required in `cloud` mode since configurations are pre-validated on your Roastnest dashboard.
 
+### Who the link belongs to
+
+In cloud mode the widget needs to know who is signed in, and stays hidden until it does. Your own user id is enough:
+
+```tsx
+import { useRoastnest } from "@roastnest/react";
+
+const { setUser } = useRoastnest();
+setUser({ id: user.id, name: user.name });
+```
+
+Or pass `referrerIdentity={{ id: user.id }}` to `ReferralWidget`.
+
 ### useReferral Hook & Conversion Tracking
 To track successful referral conversions (e.g., a friend signed up, subscribed, or performed an action), use the headless hook `useReferral`:
 
@@ -257,7 +273,7 @@ function DebugPanel() {
 
 ## Feedback Modal
 
-A simpler alternative to the element-picker `FeedbackWidget`: a button opens a form with a message, an optional email, and optional attachments.
+A simpler alternative to the element-picker `FeedbackWidget`: a button opens a form with a message, optional attachments, and an optional email.
 
 - **Select area**: works like the element-picker `FeedbackWidget` - hover highlights an element, click picks it. Attaches the element and the full page with it outlined.
 - **Screenshot**: attaches the full page.
@@ -378,7 +394,7 @@ function Message({ message }) {
 }
 ```
 
-- `layout="full"` (default) shows the question, input, comment box and a Submit button.
+- `layout="full"` (default) shows the question and input. The Submit button appears once something is picked, and the comment box follows `comment.mode`.
 - `layout="compact"` shows just the input and reveals the rest after a value is picked. With `comment: { mode: "never" }`, a compact rating is saved as soon as it's clicked.
 - An already-rated subject renders read-only with the value it was given.
 - Inline ratings inherit your page's text color; only theme values you set are applied.
@@ -547,6 +563,38 @@ Notes:
 - `setTriggerButtonVisibility()` overrides the `hideTriggerButton` prop until the page reloads.
 - A `ReferralWidget` with a controlled `visible` prop stays controlled by it.
 - `useReferralWidget` is the widget's internal state hook (it needs all the widget's props). Use `useReferralPopup` to open or close the popup.
+
+---
+
+## Theming
+
+Set `theme` once on the provider and every widget follows it:
+
+```tsx
+<RoastnestProvider
+  site="https://feedback.example.com/YOUR_SITE_CODE"
+  theme={{
+    primaryColor: "#818cf8",
+    backgroundColor: "#18181b",
+    textColor: "#f4f4f5",
+    mutedTextColor: "#a1a1aa",
+    borderColor: "#3f3f46",
+    codeBoxColor: "#27272a",
+  }}
+>
+```
+
+The default `primaryColor` is near-black (`#18181b`), so set one for dark backgrounds. With a hex color, button text turns black or white, whichever is readable. `borderRadius`, `fontFamily`, `accentColor` and `successColor` can be set too.
+
+---
+
+## Upgrading from 1.x
+
+- Replace `projectId="CODE"` with `site="https://your-server/CODE"`. There is no default server any more.
+- The default color changed from brown to near-black. Set `theme.primaryColor` to keep yours.
+- Floating buttons are now `<button>` elements. Update custom CSS that targeted `div`.
+
+Everything else is in the [changelog](https://github.com/RoastNestHQ/react-widget/blob/main/CHANGELOG.md).
 
 ---
 
