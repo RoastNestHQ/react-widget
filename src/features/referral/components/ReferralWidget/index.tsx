@@ -1,12 +1,11 @@
 import React, { useEffect, useContext, useRef } from "react";
-import config from "../../../../core/config/config";
 import { RoastnestContext } from "../../../../core/context";
 import { ReferrerIdentity, ReferralWidgetProps } from "./types";
 import { DEFAULT_WIDGET_PROPS } from "./defaults";
 import { buildThemeVars } from "./styles";
 import { useReferralWidget } from "../../hooks/useReferralWidget";
 import { useReferralRegistration } from "../../controller";
-import { initializeReferralAPI } from "../../hooks/useReferral";
+import { initializeReferralAPI, getReferrerIdentity } from "../../hooks/useReferral";
 import { ReferralAPI } from "../../ReferralAPI";
 import ReferralButton from "../ReferralButton";
 import ReferralPopup from "../ReferralPopup";
@@ -14,6 +13,22 @@ import ReferralCard from "../ReferralCard";
 import ApiInstance from "../../../../shared/utils/api";
 import RoastnestErrorBoundary from "../../../../shared/components/ErrorBoundary";
 import { mergeDeep } from "../../../../utils/mergeDeep";
+
+const LOCAL_CODE_KEY = "roastnest_my_referral_code";
+
+// Storage throws when the browser blocks it (private modes, some iframes).
+const readStorage = (key: string) => {
+	try {
+		return localStorage.getItem(key) || "";
+	} catch {
+		return "";
+	}
+};
+const writeStorage = (key: string, value: string) => {
+	try {
+		localStorage.setItem(key, value);
+	} catch {}
+};
 
 const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 	const context = useContext(RoastnestContext);
@@ -25,6 +40,7 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 	const [hookIdentity, setHookIdentity] = React.useState<ReferrerIdentity | undefined>(undefined);
 
 	useEffect(() => {
+		setHookIdentity(getReferrerIdentity());
 		const handleIdentityUpdate = (e: CustomEvent<ReferrerIdentity | undefined>) => {
 			setHookIdentity(e.detail);
 		};
@@ -38,10 +54,36 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 		};
 	}, []);
 
-	const finalReferrerIdentity = userProps.referrerIdentity || hookIdentity;
+	// Usually written inline (`referrerIdentity={{ id: user.id }}`), so a new object on
+	// every render. Compare the content, or each one would reload the widget.
+	const user = context?.userData;
+	const identity: ReferrerIdentity | undefined =
+		userProps.referrerIdentity ||
+		hookIdentity ||
+		(user && { id: user.id, name: user.name, email: user.email });
+	// Links belong to a user, so there is nothing to show until someone is signed in.
+	const signedOut = mode === "cloud" && !identity?.id && !identity?.email;
+	const identityKey = JSON.stringify(identity ?? null);
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	const finalReferrerIdentity = React.useMemo(() => identity, [identityKey]);
+
+	// The self-hosted code lives in localStorage, so it is only known in the browser.
+	const [localCode, setLocalCode] = React.useState("");
+	useEffect(() => {
+		if (mode !== "self-hosted") return;
+		let code = readStorage(LOCAL_CODE_KEY);
+		if (!code) {
+			code = Math.random().toString(36).substring(2, 10).toUpperCase();
+			writeStorage(LOCAL_CODE_KEY, code);
+			userProps.onReferralCreated?.(code, finalReferrerIdentity);
+		}
+		setLocalCode(code);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [mode]);
 
 	useEffect(() => {
-		if (mode === "cloud" && effectiveProjectId) {
+		let cancelled = false;
+		if (mode === "cloud" && effectiveProjectId && !signedOut) {
 			const api = ReferralAPI.create({
 				projectId: effectiveProjectId,
 				mode: "cloud",
@@ -72,6 +114,7 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 				}),
 			])
 				.then(([configData, linkData]: [any, any]) => {
+					if (cancelled) return;
 					setCloudData({
 						...(configData?.referral || {}),
 						...(configData?.theme && { theme: configData.theme }),
@@ -82,10 +125,13 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 					console.error("Roastnest Referral SDK: Error fetching cloud referral setup:", err);
 				})
 				.finally(() => {
-					setIsLoadingCloud(false);
+					if (!cancelled) setIsLoadingCloud(false);
 				});
 		}
-	}, [mode, effectiveProjectId, finalReferrerIdentity]);
+		return () => {
+			cancelled = true;
+		};
+	}, [mode, effectiveProjectId, finalReferrerIdentity, signedOut]);
 
 	// Every hook in this component must run unconditionally on every render
 	// (Rules of Hooks) - this used to branch into early `return null`s before
@@ -98,7 +144,7 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 	// what's *rendered*, never which hooks run.
 	let finalCode = "";
 	let finalLink = "";
-	let hasError = (mode === "cloud" && !effectiveProjectId) || isLoadingCloud;
+	let hasError = (mode === "cloud" && !effectiveProjectId) || signedOut || isLoadingCloud || (mode === "self-hosted" && !localCode);
 
 	if (mode === "cloud" && !effectiveProjectId) {
 		console.error("Roastnest Referral SDK: projectId is required via RoastnestProvider in cloud mode");
@@ -115,12 +161,7 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 			finalLink = cloudData.referralLink;
 		}
 	} else {
-		finalCode = localStorage.getItem("roastnest_my_referral_code") || "";
-		if (!finalCode) {
-			finalCode = Math.random().toString(36).substring(2, 10).toUpperCase();
-			localStorage.setItem("roastnest_my_referral_code", finalCode);
-			userProps.onReferralCreated?.(finalCode, finalReferrerIdentity);
-		}
+		finalCode = localCode;
 
 		if (!userProps.referralLink) {
 			console.error("Roastnest Referral SDK: referralLink is required in self-hosted mode");
@@ -163,13 +204,10 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 					} else {
 						url.searchParams.set("ref", finalCode);
 						if (finalReferrerIdentity) {
-							// id and name are both optional now - an integrator may
-							// identify by user id alone, or by email alone - so each
-							// param is only appended when it has a value.
+							// Only the id and name. This link gets posted in public, so an
+							// email address or phone number must not be part of it.
 							if (finalReferrerIdentity.id) url.searchParams.set("refId", finalReferrerIdentity.id);
 							if (finalReferrerIdentity.name) url.searchParams.set("refName", finalReferrerIdentity.name);
-							if (finalReferrerIdentity.email) url.searchParams.set("refEmail", finalReferrerIdentity.email);
-							if (finalReferrerIdentity.phone) url.searchParams.set("refPhone", finalReferrerIdentity.phone);
 						}
 						finalLink = url.toString() as `http://${string}` | `https://${string}`;
 					}
@@ -198,7 +236,8 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 	// server (same shallow-merge bug as FeedbackWidget's `customize`), so it's
 	// deep-merged separately and applied after the flat spread below.
 	const mergedTheme = mergeDeep(
-		mergeDeep(DEFAULT_WIDGET_PROPS.theme || {}, userProps.theme),
+		// Not onto the defaults: those would override the provider's theme below.
+		mergeDeep({}, userProps.theme),
 		mode === "cloud" ? cloudData?.theme : undefined,
 	);
 
@@ -244,96 +283,63 @@ const ReferralWidgetInner: React.FC<ReferralWidgetProps> = (userProps) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [widgetState.isOpen]);
 
+	useEffect(() => {
+		if (hasError) return;
+		initializeReferralAPI({ projectId: effectiveProjectId, mode, enabled: true, onEvent: props.onEvent });
+	}, [hasError, effectiveProjectId, mode, props.onEvent]);
+
 	const triggerHidden = store.triggerHidden ?? !!props.hideTriggerButton;
 
 	if (hasError) {
 		return null;
 	}
 
-	initializeReferralAPI({
-		projectId: effectiveProjectId,
-		mode: mode,
-		enabled: true,
-		onEvent: props.onEvent,
-	});
-
-	if (props.renderTrigger) {
-		return (
-			<>
-				{props.customCSS && <style>{props.customCSS}</style>}
-				{props.renderTrigger({
-					open: widgetState.open,
-					isOpen: widgetState.isOpen,
+	const popup = (
+		<ReferralPopup
+			isOpen={widgetState.isOpen}
+			onClose={widgetState.close}
+			style={themeVars}
+			closeOnBackdropClick={props.closeOnBackdropClick}
+			closeIcon={props.icons?.close}
+			label={props.popupTitle || props.buttonLabel || "Invite friends"}
+			width={props.popupWidth}
+			backdropColor={props.backdropColor}
+		>
+			{props.renderCard ? (
+				props.renderCard({
+					code: props.referralCode,
+					link: props.referralLink,
 					projectId: props.projectId,
-				})}
-				{widgetState.isOpen && (
-					<ReferralPopup
-						isOpen={widgetState.isOpen}
-						onClose={widgetState.close}
-						style={themeVars}
-						closeOnBackdropClick={props.closeOnBackdropClick}
-						closeIcon={props.icons?.close}
-					>
-						{props.renderCard ? (
-							props.renderCard({
-								code: props.referralCode,
-								link: props.referralLink,
-								projectId: props.projectId,
-								onCopyLink: widgetState.copyLink,
-								onShare: widgetState.share,
-							})
-						) : (
-							<ReferralCard
-								{...props}
-								linkCopied={widgetState.linkCopied}
-								onCopyLink={widgetState.copyLink}
-								onShare={widgetState.share}
-							/>
-						)}
-					</ReferralPopup>
-				)}
-			</>
-		);
-	}
+					onCopyLink: widgetState.copyLink,
+					onShare: widgetState.share,
+				})
+			) : (
+				<ReferralCard
+					{...props}
+					linkCopied={widgetState.linkCopied}
+					onCopyLink={widgetState.copyLink}
+					onShare={widgetState.share}
+				/>
+			)}
+		</ReferralPopup>
+	);
 
 	return (
 		<>
 			{props.customCSS && <style>{props.customCSS}</style>}
-			{!triggerHidden && (
-				<ReferralButton
-					position={props.buttonPosition!}
-					onClick={widgetState.open}
-					label={props.buttonLabel}
-					icon={props.icons?.button !== undefined ? props.icons.button : props.buttonIcon}
-					mode={props.buttonMode}
-					style={{...props.buttonStyle, ...themeVars}}
-				/>
-			)}
-
-			<ReferralPopup
-				isOpen={widgetState.isOpen}
-				onClose={widgetState.close}
-				style={themeVars}
-				closeOnBackdropClick={props.closeOnBackdropClick}
-				closeIcon={props.icons?.close}
-			>
-				{props.renderCard ? (
-					props.renderCard({
-						code: props.referralCode,
-						link: props.referralLink,
-						projectId: props.projectId,
-						onCopyLink: widgetState.copyLink,
-						onShare: widgetState.share,
-					})
-				) : (
-					<ReferralCard
-						{...props}
-						linkCopied={widgetState.linkCopied}
-						onCopyLink={widgetState.copyLink}
-						onShare={widgetState.share}
-					/>
-				)}
-			</ReferralPopup>
+			{props.renderTrigger
+				? props.renderTrigger({ open: widgetState.open, isOpen: widgetState.isOpen, projectId: props.projectId })
+				: !triggerHidden && (
+						<ReferralButton
+							position={props.buttonPosition!}
+							onClick={widgetState.open}
+							label={props.buttonLabel}
+							icon={props.icons?.button !== undefined ? props.icons.button : props.buttonIcon}
+							mode={props.buttonMode}
+							style={{ ...themeVars, ...props.buttonStyle }}
+						/>
+					)}
+			{popup}
 		</>
 	);
 };

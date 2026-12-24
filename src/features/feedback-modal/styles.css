@@ -1,11 +1,11 @@
 /* Modal ------------------------------------------------------------------- */
 
 .rrn-fbm {
-	--rrn-fbm-primary: var(--rrn-ref-primary, #5e2f1d);
+	--rrn-fbm-primary: var(--rrn-ref-primary, #18181b);
 	--rrn-fbm-text: var(--rrn-ref-text, #111111);
 	--rrn-fbm-muted: var(--rrn-ref-muted, #6b7280);
 	--rrn-fbm-border: var(--rrn-ref-border, #e5e7eb);
-	--rrn-fbm-radius: calc(var(--rrn-ref-radius, 12px) / 2);
+	--rrn-fbm-radius: calc(var(--rrn-ref-radius, 12px) / 1.5);
 
 	max-width: 480px;
 	font-family: var(--rrn-ref-font, inherit);
@@ -32,8 +32,11 @@
 
 .rrn-fbm-title {
 	margin: 0;
-	font-size: 1.14em;
+	font-size: calc(18 / 16 * 1rem);
 	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
 	color: var(--rrn-fbm-text);
 }
 
@@ -62,7 +65,7 @@
 }
 
 .rrn-fbm-input[aria-invalid="true"] {
-	border-color: #dc2626;
+	border-color: var(--rrn-danger);
 }
 
 /* Attach tools -------------------------------------------------------------- */
@@ -84,14 +87,6 @@
 	color: var(--rrn-fbm-text);
 	font-size: 0.93em;
 	cursor: pointer;
-	transition:
-		background-color 0.15s ease,
-		border-color 0.15s ease;
-}
-
-.rrn-fbm-tool:hover:not(:disabled) {
-	border-color: var(--rrn-fbm-primary);
-	background: color-mix(in srgb, var(--rrn-fbm-primary) 6%, transparent);
 }
 
 .rrn-fbm-tool:disabled {
@@ -137,7 +132,7 @@
 
 .rrn-fbm-attachment-label {
 	padding: 4px 8px;
-	font-size: 0.79em;
+	font-size: 0.86em;
 	color: var(--rrn-fbm-muted);
 	white-space: nowrap;
 	overflow: hidden;
@@ -151,8 +146,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 22px;
-	height: 22px;
+	width: 28px;
+	height: 28px;
 	padding: 0;
 	border: none;
 	border-radius: 999px;
@@ -169,7 +164,7 @@
 
 .rrn-fbm-error {
 	margin: 0;
-	color: #dc2626;
+	color: var(--rrn-danger);
 	font-size: 0.93em;
 }
 
@@ -190,23 +185,17 @@
 	font-weight: 500;
 	text-decoration: none;
 	cursor: pointer;
-	transition: opacity 0.15s ease;
 }
 
 .rrn-fbm .rrn-fbm-btn-primary {
 	background: var(--rrn-fbm-primary);
-	color: #ffffff;
+	color: var(--rrn-on-primary, #ffffff);
 }
 
 .rrn-fbm .rrn-fbm-btn-ghost {
 	background: transparent;
 	border-color: var(--rrn-fbm-border);
 	color: var(--rrn-fbm-text);
-}
-
-.rrn-fbm-btn:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
 }
 
 .rrn-fbm button:focus-visible,
@@ -240,14 +229,6 @@
 	overflow: hidden;
 	clip: rect(0, 0, 0, 0);
 	white-space: nowrap;
-}
-
-/* Trigger ------------------------------------------------------------------- */
-
-.rrn-fbm-trigger {
-	border: none;
-	font: inherit;
-	color: var(--rrn-clr-50);
 }
 
 /* Element picker hint ------------------------------------------------------ */
@@ -309,6 +290,32 @@
 	font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 480px) {
+	.rrn-fbm .rrn-fbm-input,
+	.rrn-fbm .rrn-fbm-textarea {
+		/* 16px stops iOS zooming in when a field is focused. */
+		font-size: 16px;
+	}
+
+	/* One even row, however many of the tools this browser supports. */
+	.rrn-fbm-tools {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+	}
+
+	.rrn-fbm .rrn-fbm-tool {
+		flex-direction: column;
+		justify-content: center;
+		gap: 4px;
+		padding: 10px 6px;
+		border-radius: var(--rrn-fbm-radius);
+	}
+
+	.rrn-fbm-form .rrn-fbm-btn {
+		flex: 1;
+	}
+}
+
 .rrn-fbm-recording-stop {
 	display: inline-flex;
 	align-items: center;
@@ -316,7 +323,7 @@
 	padding: 6px 12px;
 	border: none;
 	border-radius: 999px;
-	background: #ef4444;
+	background: #dc2626;
 	color: #ffffff;
 	font: inherit;
 	cursor: pointer;

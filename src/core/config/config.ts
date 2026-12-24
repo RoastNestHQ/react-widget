@@ -1,10 +1,24 @@
-// `process.env.NODE_ENV` is statically replaced at build time by
-// rollup.config.js's `replace` plugin - it never exists at runtime, so no
-// Node type definitions are needed, just this narrow ambient declaration.
-declare const process: { env: { NODE_ENV?: string } };
+let origin = "";
 
-const widgetAPI =
-	process.env.NODE_ENV === "production"
-		? "https://api.roastnest.com/api/widget"
-		: "https://brief-hound-deciding.ngrok-free.app/api/widget";
-export default { widgetAPI };
+/** "https://feedback.example.com/SITECODE" → its server and site code. */
+export function parseSite(site: string) {
+	const match = site.trim().match(/^(https?:\/\/.+)\/([^/?#]+)\/?$/i);
+	if (!match) {
+		console.error(`Roastnest: site="${site}" is not valid. Copy it from your site's Instructions page, e.g. "https://feedback.example.com/SITECODE".`);
+		return { apiUrl: undefined, projectId: undefined };
+	}
+	return { apiUrl: match[1], projectId: match[2] };
+}
+
+/** Called by RoastnestProvider, before any widget below it renders. */
+export function setApiUrl(url: string | undefined) {
+	origin = (url ?? "").trim().replace(/\/+$/, "");
+}
+
+/** Base of the widget API. There is no default: data only goes where you point it. */
+export function getWidgetApi() {
+	if (!origin) {
+		throw new Error('Roastnest: set site on <RoastnestProvider>, e.g. site="https://feedback.example.com/SITECODE"');
+	}
+	return `${origin}/api/widget`;
+}

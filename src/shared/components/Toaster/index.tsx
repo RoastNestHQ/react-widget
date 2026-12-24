@@ -2,6 +2,7 @@ import { createContext, useState, useCallback, useEffect, ReactNode } from "reac
 import { CLASS_NAMES } from '../../../utils/classNames';
 import { ToastPlacement } from "../../types";
 import CheckIcon from "../../icons/check";
+import CloseIcon from "../../icons/close";
 import CrossIcon from "../../icons/cross";
 import InfoIcon from "../../icons/info-filled";
 import { pickIcon } from "../../utils/icon";
@@ -88,7 +89,7 @@ export function ToastProvider({ children, position = "top-right", max = 3, icons
     return (
         <ToastContext.Provider value={{ show }}>
             {children}
-            <div className={clsx(CLASS_NAMES.global.toaster, CLASS_NAMES.global.avoidElement)} data-position={position}>
+            <div className={clsx(CLASS_NAMES.global.toaster, CLASS_NAMES.global.avoidElement)} role="status" data-roastnest-ignore="true" data-position={position}>
                 {toasts.map((toast) => (
                     <div
                         key={toast.id}
@@ -103,11 +104,12 @@ export function ToastProvider({ children, position = "top-right", max = 3, icons
                             {typeof toast.msg === "string" ? <span>{toast.msg}</span> : toast.msg}
                         </div>
                         <button
+                            type="button"
                             className={CLASS_NAMES.global.toasterCloseBtn}
                             onClick={() => removeToast(toast.id)}
                             aria-label="Dismiss"
                         >
-                            &#x2715;
+                            <CloseIcon size={14} />
                         </button>
                     </div>
                 ))}

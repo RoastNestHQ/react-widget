@@ -7,21 +7,21 @@ const INITIAL_STAGES: LifecycleStage[] = [
     title: "Referral Link Created",
     description: "Referrer shares a unique link",
     status: "pending",
-    payload: { snippet: "https://myapp.com/invite?ref=AYUSH123" }
+    payload: { snippet: "https://myapp.com/invite?ref=ABC123" }
   },
   {
     id: 2,
     title: "Link Clicked",
     description: "Friend opens the referral link. SDK detects ?ref= param.",
     status: "pending",
-    payload: { snippet: "SDK: ReferralDetector.detect() → 'AYUSH123'" }
+    payload: { snippet: "SDK: ReferralDetector.detect() → 'ABC123'" }
   },
   {
     id: 3,
     title: "Referral Stored",
     description: "Code saved to cookie + localStorage for 30 days",
     status: "pending",
-    payload: { code: "AYUSH123", source: "query", createdAt: "2025-01-15T10:20:00Z" }
+    payload: { code: "ABC123", source: "query", createdAt: "2025-01-15T10:20:00Z" }
   },
   {
     id: 4,
@@ -37,7 +37,7 @@ const INITIAL_STAGES: LifecycleStage[] = [
     status: "pending",
     payload: {
       projectId: "proj_abc123",
-      referralCode: "AYUSH123",
+      referralCode: "ABC123",
       event: "signup",
       visitorId: "vis_xk29ma",
       sessionId: "ses_7f3nqp",

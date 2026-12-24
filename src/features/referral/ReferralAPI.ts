@@ -266,6 +266,8 @@ export class ReferralAPI {
       await this.transport.send(payload);
       devLog("Action", "Conversion tracked", payload);
     } catch (err) {
+      // Rejected for good (such as referring yourself): sending it again won't help.
+      if ((err as { noRetry?: boolean })?.noRetry) return;
       devLog("Action", "Conversion tracking failed, queued for retry", { payload, err });
       // If it fails, enqueue it for later retry
       this.queue.enqueue(payload);

@@ -13,17 +13,21 @@ class PersonManager {
     getDetails(): Person | undefined {
         if (typeof window === "undefined") return undefined;
 
-        // const existing = localStorage.getItem(this.storageKey);
-        const existing = sessionStorage.getItem(this.storageKey);
-        if (!existing) return undefined;
-        return JSON.parse(existing);
+        try {
+            const existing = sessionStorage.getItem(this.storageKey);
+            return existing ? JSON.parse(existing) : undefined;
+        } catch {
+            return undefined;
+        }
     }
 
     setDetails(person: Person): void {
         if (typeof window === "undefined") return;
-        const personText = JSON.stringify(person);
-        // localStorage.setItem(this.storageKey, personText);
-        sessionStorage.setItem(this.storageKey, personText);
+        if (!person) return;
+        // Storage can be blocked. The feedback itself was already saved.
+        try {
+            sessionStorage.setItem(this.storageKey, JSON.stringify(person));
+        } catch {}
     }
 }
 

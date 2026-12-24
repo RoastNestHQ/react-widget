@@ -83,15 +83,32 @@ export interface BaseRoastnestProviderProps {
 
 export interface LocalRoastnestProviderProps extends BaseRoastnestProviderProps {
     mode: "self-hosted";
+    site?: undefined;
+    apiUrl?: undefined;
     projectId?: string;
     theme?: WidgetTheme;
 }
 
 export interface RemoteRoastnestProviderProps extends BaseRoastnestProviderProps {
+    site?: undefined;
     projectId: string;
+    /** URL of your RoastNest server, e.g. "https://feedback.example.com". */
+    apiUrl: string;
     mode?: "cloud";
     theme?: WidgetTheme;
 }
 
-export type RoastnestProviderProps = LocalRoastnestProviderProps | RemoteRoastnestProviderProps;
+export interface SiteRoastnestProviderProps extends BaseRoastnestProviderProps {
+    /** Your server and site code in one, e.g. "https://feedback.example.com/SITECODE". */
+    site: string;
+    projectId?: undefined;
+    apiUrl?: undefined;
+    mode?: "cloud";
+    theme?: WidgetTheme;
+}
+
+export type RoastnestProviderProps =
+    | SiteRoastnestProviderProps
+    | RemoteRoastnestProviderProps
+    | LocalRoastnestProviderProps;
 export type RoastnestWidgetProviderProps = RoastnestProviderProps;

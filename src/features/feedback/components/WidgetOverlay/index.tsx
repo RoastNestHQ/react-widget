@@ -49,7 +49,7 @@ export default function WidgetOverlay() {
                     left: "0",
                     width: "100%",
                     height: "100%",
-                    zIndex: 10000,
+                    zIndex: 999990,
                     position: "fixed",
                     fillRule: "evenodd",
                     clipRule: "evenodd",
@@ -60,7 +60,7 @@ export default function WidgetOverlay() {
                 <path
                     d={overlayPath}
                     style={{
-                        fill: "rgba(64, 64, 64, 0.6)",
+                        fill: "rgba(0, 0, 0, 0.45)",
                         cursor: "auto",
                     }}
                 />

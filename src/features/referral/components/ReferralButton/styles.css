@@ -1,16 +1,5 @@
-/* Override rrn-trigger-button styles for referral icon mode */
-.rrn-referral-btn[data-mode="icon"] {
-  border-radius: 50% !important;
-  width: 48px;
-  height: 48px;
-  padding: 0 !important;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 16px !important;
-}
-
+/* Out of the way while someone is picking an element to report. */
 body.rrn-feedback-active .rrn-referral-btn,
-body.rrn-feedback-active .rrn-referral-backdrop {
-  display: none !important;
+body.rrn-feedback-active .rrn-dialog-layer:has(.rrn-referral-modal) {
+	display: none !important;
 }

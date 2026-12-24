@@ -4,10 +4,25 @@ import { ReferralAPI } from "../ReferralAPI";
 
 let apiInstance: ReferralAPI | null = null;
 
+// Kept here so an identity set before the API is ready, or before the widget
+// mounts, is not lost.
+let currentIdentity: ReferrerIdentity | undefined;
+
+/** @internal */
+export const getReferrerIdentity = () => currentIdentity;
+
+// Hooks that rendered before the API was ready.
+const readyListeners = new Set<() => void>();
+
 export function initializeReferralAPI(config: ReferralConfig) {
   if (!apiInstance || apiInstance.getConfig().projectId !== config.projectId) {
     apiInstance = ReferralAPI.create(config);
     apiInstance.initialize();
+    if (currentIdentity) apiInstance.setReferrerIdentity(currentIdentity);
+    readyListeners.forEach((listener) => listener());
+  } else if (config.onEvent) {
+    // The provider starts tracking first; the widget adds its callback.
+    apiInstance.getConfig().onEvent = config.onEvent;
   }
 }
 
@@ -20,13 +35,18 @@ export function useReferral() {
   const [queuedEvents, setQueuedEvents] = useState<QueuedEvent[]>(apiInstance?.getQueuedEvents() || []);
   const [referrerIdentity, setReferrerIdentityState] = useState<ReferrerIdentity | undefined>(apiInstance?.getReferrerIdentity());
 
-  // Subscribe to changes if we had an event emitter, but for now we'll sync on mount
+  const [, setReady] = useState(!!apiInstance);
+
   useEffect(() => {
-    if (apiInstance) {
+    const sync = () => {
+      if (!apiInstance) return;
+      setReady(true);
       setReferralData(apiInstance.get());
       setQueuedEvents(apiInstance.getQueuedEvents());
       setReferrerIdentityState(apiInstance.getReferrerIdentity());
-    }
+    };
+    sync();
+    readyListeners.add(sync);
 
     const handleIdentityUpdate = (e: CustomEvent<ReferrerIdentity | undefined>) => {
       setReferrerIdentityState(e.detail);
@@ -37,6 +57,7 @@ export function useReferral() {
     }
 
     return () => {
+      readyListeners.delete(sync);
       if (typeof window !== "undefined") {
         window.removeEventListener('roastnest-identity-updated', handleIdentityUpdate as EventListener);
       }
@@ -52,7 +73,7 @@ export function useReferral() {
    */
   const trackConversion = async (event: ConversionEvent) => {
     if (!apiInstance) {
-      console.warn("Roastnest: ReferralAPI not initialized. Ensure ReferralWidget is rendered.");
+      console.warn("Roastnest: ReferralAPI not initialized. Use RoastnestProvider in cloud mode, or render ReferralWidget.");
       return;
     }
 
@@ -84,7 +105,7 @@ export function useReferral() {
       // Return a no-op tracker that warns on every call — it will be
       // replaced once the API instance is available.
       const noop = async () => {
-        console.warn("Roastnest: ReferralAPI not initialized. Ensure ReferralWidget is rendered.");
+        console.warn("Roastnest: ReferralAPI not initialized. Use RoastnestProvider in cloud mode, or render ReferralWidget.");
       };
       return {
         signup: noop,
@@ -143,11 +164,8 @@ export function useReferral() {
   };
 
   const setReferrerIdentity = (identity: ReferrerIdentity | undefined) => {
-    if (apiInstance) {
-      apiInstance.setReferrerIdentity(identity);
-    } else {
-      console.warn("Roastnest: ReferralAPI not initialized. Cannot set identity.");
-    }
+    currentIdentity = identity;
+    apiInstance?.setReferrerIdentity(identity);
   };
 
   return {

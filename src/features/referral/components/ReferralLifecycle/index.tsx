@@ -12,14 +12,14 @@ export const ReferralLifecycle: React.FC = () => {
         <h3 className={CLASS_NAMES.referral.lifecycleTitle}>Referral Lifecycle Simulation</h3>
         <div className={CLASS_NAMES.referral.lifecycleActions}>
           <button 
-            className="rrn-lifecycle-btn rrn-lifecycle-btn-secondary" 
+            className="rrn-referral-lifecycle-btn rrn-referral-lifecycle-btn-secondary" 
             onClick={reset}
             disabled={isRunning}
           >
             Reset
           </button>
           <button 
-            className="rrn-lifecycle-btn rrn-lifecycle-btn-primary" 
+            className="rrn-referral-lifecycle-btn rrn-referral-lifecycle-btn-primary" 
             onClick={runSimulation}
             disabled={isRunning || isComplete}
           >
@@ -32,7 +32,7 @@ export const ReferralLifecycle: React.FC = () => {
         {stages.map((stage, index) => (
           <div 
             key={stage.id} 
-            className={`${CLASS_NAMES.referral.stageItem} rrn-stage-${stage.status}`}
+            className={`${CLASS_NAMES.referral.stageItem} rrn-referral-stage-${stage.status}`}
             onClick={() => !isRunning && goToStage(index)}
             style={{ cursor: !isRunning ? 'pointer' : 'default' }}
           >
@@ -56,8 +56,8 @@ export const ReferralLifecycle: React.FC = () => {
               {stage.id === 6 && (
                 <div className={CLASS_NAMES.referral.splitCards}>
                   <div className={CLASS_NAMES.referral.subcard}>
-                    <h4>Roastnest Cloud</h4>
-                    <p>Validate / Fraud check / Auto reward</p>
+                    <h4>RoastNest server</h4>
+                    <p>Validate / Count once / Send reward</p>
                   </div>
                   <div className={CLASS_NAMES.referral.subcard}>
                     <h4>Self-hosted</h4>
@@ -72,16 +72,16 @@ export const ReferralLifecycle: React.FC = () => {
                   <div className={CLASS_NAMES.referral.splitCards}>
                     <div className={CLASS_NAMES.referral.subcard}>
                       <h4>Referrer</h4>
-                      <p>AYUSH123 (+₹500)</p>
+                      <p>ABC123 (+$20)</p>
                     </div>
                     <div className={CLASS_NAMES.referral.subcard}>
                       <h4>Referee</h4>
-                      <p>New User (+₹500)</p>
+                      <p>New user (+$20)</p>
                     </div>
                   </div>
                   {stage.status === 'complete' && (
                     <div className={CLASS_NAMES.referral.successBanner}>
-                      Referral Complete! AYUSH123 earned ₹500
+                      Referral Complete! ABC123 earned $20
                     </div>
                   )}
                 </>

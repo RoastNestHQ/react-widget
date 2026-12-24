@@ -127,7 +127,7 @@ export function ElementPicker({ onPick, onCancel }: { onPick: (element: HTMLElem
 	}, []);
 
 	return (
-		<div className={clsx("rrn-fbm-hint", CLASS_NAMES.global.avoidElement)} data-html2canvas-ignore="true" role="status">
+		<div className={clsx("rrn-fbm-hint", CLASS_NAMES.global.avoidElement)} data-roastnest-ignore="true" role="status">
 			Click an element to capture it · <kbd>Esc</kbd> to cancel
 		</div>
 	);
@@ -153,7 +153,7 @@ export function RecordingBar({
 	return (
 		<div
 			className={clsx("rrn-fbm-recording", CLASS_NAMES.global.avoidElement)}
-			data-html2canvas-ignore="true"
+			data-roastnest-ignore="true"
 			style={style}
 			role="region"
 			aria-label="Screen recording"

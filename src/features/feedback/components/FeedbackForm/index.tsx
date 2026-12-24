@@ -10,14 +10,14 @@ import Textarea from "../../../../shared/components/Textarea";
 import { toast } from "../../../../shared/components/Toaster";
 import { devLog } from "../../../../shared/utils/devLog";
 
-import { useState, FormEvent, Fragment, useEffect } from "react";
+import { useState, FormEvent, useEffect, useRef } from "react";
 import clsx from "clsx";
 
 import "./styles.css";
 
 const FeedbackForm: React.FC = () => {
-    const { mode, projectId, userData } = useRoastnestContext();
-    const { customize, icons, screenshotBlobs, onFormSubmit, unSelectElement } = useFeedbackContext();
+    const { projectId, userData } = useRoastnestContext();
+    const { customize, icons, getScreenshots, onFormSubmit, unSelectElement } = useFeedbackContext();
 
     const [trackingUrl, setTrackingUrl] = useState<string | null>(null);
     const [isLoading, setLoading] = useState(false);
@@ -39,43 +39,61 @@ const FeedbackForm: React.FC = () => {
         return () => setShowEmail(true);
     }, []);
 
+    // Start typing right away. After the capture, since moving focus can close
+    // the very menu being reported.
+    const formRef = useRef<HTMLFormElement>(null);
+    useEffect(() => {
+        let cancelled = false;
+        getScreenshots().then(() => {
+            const form = formRef.current;
+            if (cancelled || !form || form.contains(document.activeElement)) return;
+            form.querySelector("textarea")?.focus({ preventScroll: true });
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [getScreenshots]);
+
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
 
-        if (mode === "self-hosted" && onFormSubmit instanceof Function) {
-            setLoading(true);
-            const isSubmitted = await onFormSubmit({ message, screenshotBlobs });
-            devLog("Action", "Self-hosted feedback form submitted", { message, isSubmitted });
-            if (isSubmitted) {
-                setMessage("");
-                unSelectElement();
-            }
-            setLoading(false);
-            return;
-        }
+        if (isLoading || !message.trim()) return;
 
-        if (!projectId) {
-            console.error("projectId is required");
-            return;
-        }
-
-        let user = { email, ...userData };
+        const sentEmail = email.trim() || userData?.email;
+        const showError = () =>
+            toast.error(customize?.form?.errorMessage || DEFAULT_FEEDBACK_CONFIG.form?.errorMessage, { duration: 5000 });
+        const showSuccess = () =>
+            toast.success(customize?.form?.successMessage || DEFAULT_FEEDBACK_CONFIG.form?.successMessage);
 
         setLoading(true);
-        const api = new ApiInstance({ siteId: projectId });
-        const response = await api.sendFeedback({ message, user, screenshotBlobs });
+        try {
+            const screenshotBlobs = await getScreenshots();
 
-        if (response.success) {
-            setMessage("");
-            setTrackingUrl(response.trackingUrl);
-            const successMsg = customize?.form?.successMessage || DEFAULT_FEEDBACK_CONFIG?.form?.successMessage;
-            if (successMsg) toast.success(successMsg);
-        } else {
-            const errorMsg = customize?.form?.errorMessage || DEFAULT_FEEDBACK_CONFIG?.form?.errorMessage;
-            if (errorMsg) toast.error(errorMsg, { duration: 5000 });
+            // Only set in self-hosted mode
+            if (onFormSubmit) {
+                const isSubmitted = await onFormSubmit({ message, email: sentEmail, screenshotBlobs });
+                devLog("Action", "Self-hosted feedback form submitted", { message, isSubmitted });
+                if (!isSubmitted) return showError();
+                showSuccess();
+                unSelectElement();
+                return;
+            }
+
+            const api = new ApiInstance({ siteId: projectId! });
+            const user = sentEmail ? { ...userData, email: sentEmail } : userData;
+            const response = await api.sendFeedback({ message, user, screenshotBlobs });
+            if (!response.success) return showError();
+
+            showSuccess();
+            // Without a page to follow there is nothing left to show.
+            if (response.trackingUrl) setTrackingUrl(response.trackingUrl);
+            else unSelectElement();
+        } catch (error) {
+            console.error("Roastnest Feedback SDK: sending feedback failed:", error);
+            showError();
+        } finally {
+            setLoading(false);
         }
-
-        setLoading(false);
     };
 
     const onCancel = () => {
@@ -85,7 +103,7 @@ const FeedbackForm: React.FC = () => {
         setTrackingUrl(null);
     };
 
-    const openTrackingUrl = () => trackingUrl && window.open(trackingUrl, "_blank");
+    const openTrackingUrl = () => trackingUrl && window.open(trackingUrl, "_blank", "noopener");
 
     const messageInputPlaceholder =
         customize?.form?.messageInput?.placeholder || DEFAULT_FEEDBACK_CONFIG.form?.messageInput?.placeholder;
@@ -104,18 +122,18 @@ const FeedbackForm: React.FC = () => {
                     Close
                 </button>
                 <button type="button" onClick={openTrackingUrl}>
-                    Track Progress
+                    Track progress
                 </button>
             </div>
         </div>
     ) : (
-        <form className={clsx(CLASS_NAMES.feedback.form, customize?.form?.className)} onSubmit={handleSubmit}>
+        <form ref={formRef} className={clsx(CLASS_NAMES.feedback.form, customize?.form?.className)} onSubmit={handleSubmit}>
             <div className="form-inputs">
                 <Textarea
                     className={customize?.form?.messageInput?.className}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder={messageInputPlaceholder}
-                    minRows={userData?.email ? 3 : 2}
+                    minRows={3}
                     disabled={isLoading}
                     value={message}
                     required={true}
@@ -123,17 +141,17 @@ const FeedbackForm: React.FC = () => {
                     name="message"
                 />
                 {showEmail && (
-                    <Fragment>
-                        <input
-                            type="email"
-                            name="email"
-                            value={email}
-                            className="email-input"
-                            placeholder="Email Address — Optional"
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                        <p className="note">Note: Enter email address to receive rewards or track feedback.</p>
-                    </Fragment>
+                    <input
+                        type="email"
+                        name="email"
+                        value={email}
+                        className="email-input"
+                        placeholder="Email (optional, to hear back)"
+                        aria-label="Email address, optional"
+                        autoComplete="email"
+                        disabled={isLoading}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
                 )}
             </div>
             <div className="form-btns">
@@ -145,8 +163,8 @@ const FeedbackForm: React.FC = () => {
                 >
                     {cancelButtonLabel}
                 </button>
-                <button type="submit" disabled={isLoading} className={clsx(customize?.form?.submitButton?.className)}>
-                    {isLoading ? "Submitting..." : submitButtonLabel}
+                <button type="submit" disabled={isLoading} aria-busy={isLoading || undefined} className={clsx(customize?.form?.submitButton?.className)}>
+                    {isLoading ? "Sending…" : submitButtonLabel}
                 </button>
             </div>
         </form>

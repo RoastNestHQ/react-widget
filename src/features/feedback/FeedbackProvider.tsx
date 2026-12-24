@@ -7,7 +7,6 @@ import { FeedbackContext } from "./context";
 import { ToastProvider } from "../../shared/components/Toaster";
 
 import { CLASS_NAMES } from '../../utils/classNames';
-import { DEFAULT_FEEDBACK_CONFIG } from "./defaults";
 import { devLog } from "../../shared/utils/devLog";
 import { captureElementScreenshot, captureFullPageScreenshot } from "../../shared/utils/screenshot";
 
@@ -16,6 +15,10 @@ const initialSelectedValue: SelectedElement = {
     size: { width: 0, height: 0 },
     isSelected: false,
 };
+
+function clearSelectedClass() {
+    document.querySelector(`.${CLASS_NAMES.feedback.selectedElement}`)?.classList.remove(CLASS_NAMES.feedback.selectedElement);
+}
 
 interface FeedbackProviderProps {
     children: ReactNode;
@@ -37,20 +40,14 @@ export function FeedbackProvider({
         height: typeof window !== "undefined" ? window.innerHeight : 0,
     });
     const [selected, setSelected] = useState<SelectedElement>(initialSelectedValue);
-    const [screenshotBlobs, setScreenshotBlobs] = useState<ScreenshotBlobs>([]);
+    // A promise, so sending right after picking waits for the capture instead of losing it.
+    const captureRef = useRef<Promise<ScreenshotBlobs>>(Promise.resolve([]));
+    const customizeRef = useRef(customize);
+    customizeRef.current = customize;
     const [triggerButtonHidden, settriggerButtonHidden] = useState<boolean>(false);
     const [active, setActive] = useState<boolean>(false);
 
-    const toggleActive = useCallback(
-        () =>
-            setActive((prev) => {
-                if (prev) unSelectElement();
-                setElementHoverable(!prev);
-                devLog("Action", prev ? "Feedback widget closed" : "Feedback widget opened");
-                return !prev;
-            }),
-        []
-    );
+    const toggleActive = useCallback(() => setActive((prev) => !prev), []);
 
     const setTriggerButtonVisibility = useCallback((v: boolean) => {
         settriggerButtonHidden(!v);
@@ -82,48 +79,51 @@ export function FeedbackProvider({
         if (store.triggerHidden !== null) settriggerButtonHidden(store.triggerHidden);
     }, [store.triggerHidden]);
 
-    const setElementHoverable = (isHoverable: boolean) => {
-        if (isHoverable) {
-            document.body.dataset.feedbackActive = "true";
-            document.body.style.cursor = "crosshair";
-        } else {
-            delete document.body.dataset.feedbackActive;
-            document.body.style.cursor = "default";
-        }
-    };
-
     const unSelectElement = useCallback(() => {
-        setScreenshotBlobs([]);
-        setElementHoverable(true);
+        clearSelectedClass();
+        captureRef.current = Promise.resolve([]);
         setSelected(initialSelectedValue);
     }, []);
 
-    const takeScreenshot = async (element: HTMLElement) => {
-        const excludeFullPageScreenshot =
-            customize?.form?.output?.excludeFullPageScreenshot ||
-            DEFAULT_FEEDBACK_CONFIG?.form?.output?.excludeFullPageScreenshot ||
-            false;
-        const excludeSelectedElementScreenshot =
-            customize?.form?.output?.excludeSelectedElementScreenshot ||
-            DEFAULT_FEEDBACK_CONFIG?.form?.output?.excludeSelectedElementScreenshot ||
-            false;
+    const getScreenshots = useCallback(() => captureRef.current, []);
 
-        setScreenshotBlobs([]);
+    // Closing feedback mode, however it happens, also drops the picked element.
+    useEffect(() => {
+        if (active) devLog("Action", "Feedback widget opened");
+        else unSelectElement();
+    }, [active, unSelectElement]);
+
+    // Outline what's under the pointer until an element is picked.
+    const picking = active && !selected.isSelected;
+    useEffect(() => {
+        if (!picking) return;
+        const body = document.body;
+        const previousCursor = body.style.cursor;
+        body.dataset.feedbackActive = "true";
+        body.style.cursor = "crosshair";
+        return () => {
+            delete body.dataset.feedbackActive;
+            body.style.cursor = previousCursor;
+        };
+    }, [picking]);
+
+    const takeScreenshot = async (element: HTMLElement): Promise<ScreenshotBlobs> => {
+        const output = customizeRef.current?.form?.output;
 
         // Same capture as the feedback modal (shared/utils/screenshot): the element
         // on its own, then the whole page with that element outlined.
         const blobs: ScreenshotBlobs = [];
         try {
-            if (!excludeSelectedElementScreenshot) {
+            if (!output?.excludeSelectedElementScreenshot) {
                 blobs.push({ type: "selected-screenshot", blob: await captureElementScreenshot(element) });
             }
-            if (!excludeFullPageScreenshot) {
+            if (!output?.excludeFullPageScreenshot) {
                 blobs.push({ type: "full-screenshot", blob: await captureFullPageScreenshot({ highlight: element }) });
             }
         } catch (error) {
             console.error("Roastnest Feedback SDK: screenshot failed:", error);
         }
-        setScreenshotBlobs(blobs);
+        return blobs;
     };
 
     useEffect(() => {
@@ -144,56 +144,80 @@ export function FeedbackProvider({
 
         const handleScroll = () => updateSelectedElement();
 
-        window.addEventListener("scroll", handleScroll);
+        window.addEventListener("scroll", handleScroll, true); // also inside scrolling containers
         window.addEventListener("resize", handleResize);
         return () => {
             document.body.classList.remove(CLASS_NAMES.feedback.active);
             window.removeEventListener("resize", handleResize);
-            window.removeEventListener("scroll", handleScroll);
+            window.removeEventListener("scroll", handleScroll, true);
         };
     }, [active]);
 
     useEffect(() => {
         if (!active) return;
 
-        const ignoredClassNames = [CLASS_NAMES.global.avoidElement];
+        const isWidget = (el: Element) => !!el.closest(`.${CLASS_NAMES.global.avoidElement}`);
 
-        const isInsideIgnored = (el: HTMLElement | null) => {
-            if (!el) return false;
-            return ignoredClassNames.some((cn) => !!el.closest(`.${cn}`));
-        };
-
-        const handleClick = async (e: MouseEvent) => {
-            const currentElement = e.target as HTMLElement | null;
-            if (!currentElement) return;
-
-            if (isInsideIgnored(currentElement)) return;
-
-            e.preventDefault();
-            e.stopPropagation();
-
-            if (document.querySelector(`.${CLASS_NAMES.feedback.overlay}`)?.contains(currentElement)) {
+        const pick = (target: HTMLElement) => {
+            if (target.closest(`.${CLASS_NAMES.feedback.overlay}`)) {
                 unSelectElement();
                 return;
             }
 
-            const rect = currentElement.getBoundingClientRect();
+            const rect = target.getBoundingClientRect();
+            clearSelectedClass();
+            target.classList.add(CLASS_NAMES.feedback.selectedElement);
+            captureRef.current = takeScreenshot(target);
             setSelected({
                 position: { x: rect.left, y: rect.top },
                 size: { width: rect.width, height: rect.height },
                 isSelected: true,
             });
-
-            setElementHoverable(false);
-
-            document.querySelector(`.${CLASS_NAMES.feedback.selectedElement}`)?.classList.remove(CLASS_NAMES.feedback.selectedElement);
-            currentElement.classList.add(CLASS_NAMES.feedback.selectedElement);
-
-            await takeScreenshot(currentElement);
         };
 
-        window.addEventListener("pointerdown", handleClick, true);
-        return () => window.removeEventListener("pointerdown", handleClick, true);
+        // Nothing on the page may react while picking. A mouse picks on press, which
+        // also works on disabled buttons; a finger picks on tap, so it can still scroll.
+        let touch = false;
+        const block = (e: Event) => {
+            const target = e.target as HTMLElement | null;
+            if (!target?.closest || isWidget(target)) return null;
+            e.stopPropagation();
+            return target;
+        };
+        const onPointerDown = (e: PointerEvent) => {
+            touch = e.pointerType === "touch";
+            const target = block(e);
+            if (!target || touch || e.button !== 0) return;
+            e.preventDefault();
+            pick(target);
+        };
+        const onMouseDown = (e: MouseEvent) => {
+            if (block(e)) e.preventDefault();
+        };
+        const onClick = (e: MouseEvent) => {
+            const target = block(e);
+            if (!target) return;
+            e.preventDefault();
+            if (touch) pick(target);
+        };
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (document.querySelector(`.${CLASS_NAMES.feedback.selectedElement}`)) unSelectElement();
+            else setActive(false);
+        };
+
+        window.addEventListener("pointerdown", onPointerDown, true);
+        window.addEventListener("mousedown", onMouseDown, true);
+        window.addEventListener("click", onClick, true);
+        window.addEventListener("keydown", onKeyDown, true);
+        return () => {
+            window.removeEventListener("pointerdown", onPointerDown, true);
+            window.removeEventListener("mousedown", onMouseDown, true);
+            window.removeEventListener("click", onClick, true);
+            window.removeEventListener("keydown", onKeyDown, true);
+        };
     }, [active, unSelectElement]);
 
     const updateSelectedElement = () => {
@@ -220,7 +244,7 @@ export function FeedbackProvider({
                 onFormSubmit,
                 toggleActive,
                 unSelectElement,
-                screenshotBlobs,
+                getScreenshots,
                 setTriggerButtonVisibility,
             }}
         >

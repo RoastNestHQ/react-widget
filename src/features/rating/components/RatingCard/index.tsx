@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import clsx from "clsx";
 import Textarea from "../../../../shared/components/Textarea";
 import { DEFAULT_TEXT } from "../../defaults";
@@ -15,22 +15,13 @@ interface RatingCardProps {
 	style?: React.CSSProperties;
 	/** The popup shows the question as its dialog title. */
 	titleId?: string;
-	/** Focus the input on mount (popup). */
-	autoFocus?: boolean;
 	icons?: RatingIcons;
 }
 
-export function RatingCard({ state, layout, size, className, style, titleId, autoFocus, icons }: RatingCardProps) {
+export function RatingCard({ state, layout, size, className, style, titleId, icons }: RatingCardProps) {
 	const { config, value, comment, status, error, showComment, isLow, canSubmit } = state;
 	const baseId = useStableId();
-	const inputRowRef = useRef<HTMLDivElement>(null);
 
-	useEffect(() => {
-		if (!autoFocus) return;
-		inputRowRef.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
-		// Only on mount: re-focusing after every render would steal focus from the comment box.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
 	const questionId = titleId ?? `${baseId}-q`;
 	const commentId = `${baseId}-comment`;
 	const counterId = `${baseId}-counter`;
@@ -48,8 +39,12 @@ export function RatingCard({ state, layout, size, className, style, titleId, aut
 			? config.comment.lowPlaceholder || DEFAULT_TEXT.lowPlaceholder
 			: config.comment.placeholder || DEFAULT_TEXT.placeholder;
 
-	// Compact ratings only reveal the buttons once there's something to send.
-	const showActions = !isSuccess && !instant && (!isCompact || value !== null);
+	const nearLimit = !!config.comment.maxLength && comment.length >= config.comment.maxLength * 0.8;
+
+	// Inline, no button until there is something to send. A popup keeps its place:
+	// growing would move the options under the pointer.
+	const isPopup = !!titleId;
+	const showActions = !isSuccess && !instant && (value !== null || isPopup || (showComment && !isCompact));
 	const showSkip = showComment && !config.comment.required && value !== null;
 
 	return (
@@ -68,7 +63,7 @@ export function RatingCard({ state, layout, size, className, style, titleId, aut
 			)}
 			{config.description && !isCompact && <p className="rrn-rating-description">{config.description}</p>}
 
-			<div className="rrn-rating-input-row" ref={inputRowRef}>
+			<div className="rrn-rating-input-row">
 				<RatingInput
 					config={config}
 					value={value}
@@ -87,7 +82,7 @@ export function RatingCard({ state, layout, size, className, style, titleId, aut
 			</div>
 
 			{showComment && (
-				<div className="rrn-rating-comment">
+				<div className={clsx("rrn-rating-comment", value !== null && "rrn-rating-reveal")}>
 					<Textarea
 						id={commentId}
 						name="rating-comment"
@@ -100,11 +95,13 @@ export function RatingCard({ state, layout, size, className, style, titleId, aut
 						minRows={2}
 						maxHeight={160}
 						aria-label={placeholder}
-						aria-describedby={counterId}
+						aria-describedby={nearLimit ? counterId : undefined}
 					/>
-					<span id={counterId} className="rrn-rating-counter">
-						{comment.length}/{config.comment.maxLength}
-					</span>
+					{nearLimit && (
+						<span id={counterId} className="rrn-rating-counter">
+							{comment.length}/{config.comment.maxLength}
+						</span>
+					)}
 				</div>
 			)}
 
@@ -115,7 +112,7 @@ export function RatingCard({ state, layout, size, className, style, titleId, aut
 			)}
 
 			{showActions && (
-				<div className="rrn-rating-actions">
+				<div className={clsx("rrn-rating-actions", value !== null && !isPopup && "rrn-rating-reveal")}>
 					{showSkip && (
 						<button
 							type="button"

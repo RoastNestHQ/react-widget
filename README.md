@@ -19,6 +19,7 @@ The official React SDK for [Roastnest](https://roastnest.com). A unified, lightw
 - [Referral Widget](#referral-widget)
   - [Basic Setup](#basic-setup-1)
   - [Auto-generated Referral Links & Validation](#auto-generated-referral-links--validation)
+  - [Who the link belongs to](#who-the-link-belongs-to)
   - [useReferral Hook & Conversion Tracking](#usereferral-hook--conversion-tracking)
   - [Referral Lifecycle Visualizer](#referral-lifecycle-visualizer)
 - [Feedback Modal](#feedback-modal)
@@ -30,6 +31,8 @@ The official React SDK for [Roastnest](https://roastnest.com). A unified, lightw
   - [Rating configuration](#rating-configuration)
   - [Custom UI with useRatingState](#custom-ui-with-useratingstate)
 - [Controlling Widgets](#controlling-widgets)
+- [Theming](#theming)
+- [Upgrading from 1.x](#upgrading-from-1x)
 - [Custom Icons](#custom-icons)
 - [License](#license)
 
@@ -38,34 +41,45 @@ The official React SDK for [Roastnest](https://roastnest.com). A unified, lightw
 ## Features
 
 - 🖱️ **Visual Element Selector**: Highlight and select any DOM element to provide contextual feedback.
-- 📸 **Auto Screenshots**: Capture selected element or full-page screenshots using `html2canvas-pro`.
+- 📸 **Auto Screenshots**: Capture an element or the full page as it really looks, with a small built-in engine.
 - 🤝 **Referral & Rewards Widget**: Modern invite cards with clipboard-copying and Web Share API integration.
 - 🔗 **Auto-Generated Referrals**: Client-side referral code generation and persistence via `localStorage`.
 - ⭐ **Ratings**: Stars, 1–10, emotion or thumbs ratings with an optional comment - inline next to any item (like an AI answer), in a popup after an action, or from a floating button.
 - 🛡️ **Hostname Validation**: Automatically validates `referralLink` domain matching to avoid broken referral loops.
 - 🔌 **Graceful Degradation**: Catches configuration issues internally and degrades safely without crashing your React tree.
-- ⚙️ **Dual Modes**: Support for complete control under **Self-Hosted** (callbacks) or **Cloud** (remote Roastnest server).
+- ⚙️ **Dual Modes**: Support for complete control under **Self-Hosted** (callbacks) or **Cloud** (your RoastNest server, set with `site`).
 
 ---
 
 ## Installation
 
+Not using React? Skip npm and paste one line, served by your own RoastNest server:
+
+```html
+<script src="https://feedback.example.com/widget.js" data-site="YOUR_SITE_CODE" defer></script>
+```
+
+`data-widgets` picks the widgets: any of `feedback` (default), `modal` and `referral`. After the `roastnest:ready` event, `window.RoastNest` has `setUser`, `track`, `hasReferral`, `feedback`, `feedbackModal` and `referral`.
+
+For React apps:
+
 ```sh
-npm install @roastnest/react
+npm install @roastnest/react@2
 ```
 
 or
 
 ```sh
-yarn add @roastnest/react
+yarn add @roastnest/react@2
 ```
 
 ### Content Security Policy
 
-If your site sends a `Content-Security-Policy` header, allow the Roastnest API in `connect-src` — the widget cannot reach it otherwise, and feedback submission will fail:
+If your site sends a `Content-Security-Policy` header, allow your RoastNest server in `connect-src`, and `data:` in `img-src` for screenshots — the widget cannot reach it otherwise, and feedback submission will fail:
 
 ```
-connect-src 'self' https://api.roastnest.com;
+connect-src 'self' https://feedback.example.com;
+img-src 'self' data:;
 ```
 
 That single origin covers everything the widget does, including screenshot uploads. No S3 or CDN origin is required.
@@ -84,7 +98,7 @@ You can enforce compile-time typings on both `<FeedbackWidget>` and `<ReferralWi
   - `<FeedbackWidget>` requires `onFormSubmit` (custom form handler) and optionally accepts `customize`.
   - `<ReferralWidget>` requires `referralLink` (absolute URL matching your hostname) and `onEvent` (custom event tracking callback). It accepts all custom content, theme, buttons, and copying props.
 - **Cloud Mode**:
-  - All content, customization, and submission/event callbacks are loaded directly from the Roastnest Cloud server.
+  - All content, customization, and submission/event callbacks are loaded directly from your RoastNest server.
   - Specifying customization props (`customize`, `onFormSubmit` for feedback; or `appName`, `theme`, `referralLink`, `onEvent`, etc. for referrals) is strictly **forbidden** at compile-time to prevent configurations from conflicting with the server-defined settings. Only advanced state controls (like `visible`, `defaultOpen`, `closeOnBackdropClick`) are allowed. 
 
 ```tsx
@@ -107,12 +121,14 @@ export default function App() {
 `@roastnest/react` operates in two modes:
 
 ### Self-Hosted Mode
-Provides full offline capabilities, allowing you to completely handle submit and event tracking callbacks in your own codebase without sending any data to Roastnest servers.
+Provides full offline capabilities, allowing you to handle submit and event callbacks in your own code, with no RoastNest server at all.
 - **Provider setup**: `<RoastnestProvider mode="self-hosted" />`
 
 ### Cloud Mode
 Hooks directly into Roastnest servers, automatically syncing feedback, uploads, screenshots, and referral conversions to your dashboard.
-- **Provider setup**: `<RoastnestProvider mode="cloud" projectId="your_project_id" />`
+- **Provider setup**: `<RoastnestProvider site="https://feedback.example.com/YOUR_SITE_CODE" />`
+
+`site` is your server and site code in one, copied from the site's **Instructions** page. `apiUrl` and `projectId` do the same as two props.
 
 ---
 
@@ -193,6 +209,19 @@ function InvitePage() {
 - **Auto-Appending Parameter**: In `self-hosted` mode, when you provide `referralLink="https://myapp.com/invite"`, the SDK will automatically append the generated referral code as a query param (e.g., `https://myapp.com/invite?ref=AYUSH123`).
 - **Domain Matching**: For safety in `self-hosted` mode, the domain of the `referralLink` must match `window.location.hostname`. If they do not match, the widget will log a `console.error` and degrade gracefully by returning `null` to avoid breaking the user's webpage. Domain matching is not required in `cloud` mode since configurations are pre-validated on your Roastnest dashboard.
 
+### Who the link belongs to
+
+In cloud mode the widget needs to know who is signed in, and stays hidden until it does. Your own user id is enough:
+
+```tsx
+import { useRoastnest } from "@roastnest/react";
+
+const { setUser } = useRoastnest();
+setUser({ id: user.id, name: user.name });
+```
+
+Or pass `referrerIdentity={{ id: user.id }}` to `ReferralWidget`.
+
 ### useReferral Hook & Conversion Tracking
 To track successful referral conversions (e.g., a friend signed up, subscribed, or performed an action), use the headless hook `useReferral`:
 
@@ -244,7 +273,7 @@ function DebugPanel() {
 
 ## Feedback Modal
 
-A simpler alternative to the element-picker `FeedbackWidget`: a button opens a form with a message, an optional email, and optional attachments.
+A simpler alternative to the element-picker `FeedbackWidget`: a button opens a form with a message, optional attachments, and an optional email.
 
 - **Select area**: works like the element-picker `FeedbackWidget` - hover highlights an element, click picks it. Attaches the element and the full page with it outlined.
 - **Screenshot**: attaches the full page.
@@ -292,7 +321,7 @@ Notes:
 - Both screenshot buttons use the same capture code as `FeedbackWidget`, so reports look the same from either widget.
 - Closing the modal keeps the draft (message and attachments); it's cleared after a successful send.
 - Recordings are WebM (MP4 on Safari), capped at 25 MB. The recorder uses a modest bitrate so 2 minutes stays well under that.
-- If your site sends a Content-Security-Policy, recordings upload to the same `https://api.roastnest.com` origin as screenshots - nothing else to allow.
+- If your site sends a Content-Security-Policy, recordings upload to the same `https://feedback.example.com` origin as screenshots - nothing else to allow.
 
 ---
 
@@ -319,7 +348,7 @@ Mount `RatingProvider` once, inside `RoastnestProvider`:
 import { RoastnestProvider, RatingProvider } from "@roastnest/react";
 
 // Cloud: configs come from the dashboard, ratings are stored in RoastNest.
-<RoastnestProvider projectId="YOUR_SITE_CODE">
+<RoastnestProvider site="https://feedback.example.com/YOUR_SITE_CODE">
   <RatingProvider>
     <App />
   </RatingProvider>
@@ -365,7 +394,7 @@ function Message({ message }) {
 }
 ```
 
-- `layout="full"` (default) shows the question, input, comment box and a Submit button.
+- `layout="full"` (default) shows the question and input. The Submit button appears once something is picked, and the comment box follows `comment.mode`.
 - `layout="compact"` shows just the input and reveals the rest after a value is picked. With `comment: { mode: "never" }`, a compact rating is saved as soon as it's clicked.
 - An already-rated subject renders read-only with the value it was given.
 - Inline ratings inherit your page's text color; only theme values you set are applied.
@@ -537,6 +566,38 @@ Notes:
 
 ---
 
+## Theming
+
+Set `theme` once on the provider and every widget follows it:
+
+```tsx
+<RoastnestProvider
+  site="https://feedback.example.com/YOUR_SITE_CODE"
+  theme={{
+    primaryColor: "#818cf8",
+    backgroundColor: "#18181b",
+    textColor: "#f4f4f5",
+    mutedTextColor: "#a1a1aa",
+    borderColor: "#3f3f46",
+    codeBoxColor: "#27272a",
+  }}
+>
+```
+
+The default `primaryColor` is near-black (`#18181b`), so set one for dark backgrounds. With a hex color, button text turns black or white, whichever is readable. `borderRadius`, `fontFamily`, `accentColor` and `successColor` can be set too.
+
+---
+
+## Upgrading from 1.x
+
+- Replace `projectId="CODE"` with `site="https://your-server/CODE"`. There is no default server any more.
+- The default color changed from brown to near-black. Set `theme.primaryColor` to keep yours.
+- Floating buttons are now `<button>` elements. Update custom CSS that targeted `div`.
+
+Everything else is in the [changelog](https://github.com/RoastNestHQ/react-widget/blob/main/CHANGELOG.md).
+
+---
+
 ## Custom Icons
 
 Every widget takes an `icons` prop. Each slot accepts any React node - an SVG component, an `<img>`, or an emoji string.
@@ -593,4 +654,4 @@ Notes for ratings:
 
 ## License
 
-MIT © [RoastNest](https://roastnest.com)
+MIT © [RoastNest](../README.md)

@@ -11,6 +11,8 @@
 
 .rrn-referral-lifecycle-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
@@ -36,16 +38,17 @@
   font-size: 14px;
   cursor: pointer;
   border: none;
-  transition: all 0.2s;
+  white-space: nowrap;
+  transition: background-color 0.12s ease-out;
 }
 
 .rrn-referral-lifecycle-btn-primary {
-  background: #2563eb;
-  color: white;
+  background: var(--rrn-ref-primary, #18181b);
+  color: var(--rrn-on-primary, #ffffff);
 }
 
 .rrn-referral-lifecycle-btn-primary:hover {
-  background: #1d4ed8;
+  background: color-mix(in srgb, var(--rrn-ref-primary, #18181b) 87%, var(--rrn-on-primary, #ffffff));
 }
 
 .rrn-referral-lifecycle-btn-secondary {
@@ -66,7 +69,7 @@
   position: relative;
   padding-bottom: 24px;
   padding-left: 24px;
-  opacity: 0.5;
+  opacity: 0.75;
   transition: opacity 0.3s;
 }
 
@@ -173,18 +176,13 @@
 
 .rrn-referral-subcard {
   flex: 1;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  padding: 12px;
 }
 
 .rrn-referral-subcard h4 {
-  margin: 0 0 8px 0;
+  margin: 0 0 2px 0;
   font-size: 13px;
+  font-weight: 500;
   color: #4b5563;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .rrn-referral-subcard p {

@@ -5,6 +5,64 @@ All notable changes to `@roastnest/react` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),  
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-22
+
+### Fixed
+- Screenshots drew a grey 3px border around every element on sites with a `border: 0 solid` reset, which includes every site using Tailwind CSS.
+- Paragraphs, lists and headings were spaced wrongly in screenshots when their font size wasn't the default, and borders the color of default text took the color of their own text.
+- The feedback modal's button and the referral button no longer overlap in their default places.
+
+## [2.0.0] - 2026-12-22
+
+### Changed (breaking)
+- `RoastnestProvider` needs to know your RoastNest server in cloud mode: `site="https://feedback.example.com/SITECODE"`, or `apiUrl` and `projectId`. There is no default server any more, so nothing is ever sent anywhere you didn't choose.
+- New look. The default color is near-black instead of brown; set `theme.primaryColor` to keep yours. Default labels are shorter ("Feedback", "Copy", "Your link").
+- Widget buttons are real `<button>` elements, not `<div>`s. Custom CSS that targeted `div` needs updating.
+- Self-hosted referral links no longer contain the referrer's email and phone number (`refEmail`, `refPhone`), since those links are posted in public.
+- "Reward link expires in 24 hours" only appears when you set `expiryHours` and `showExpiry`. Nothing enforced the old default.
+- The built-in hints no longer promise discounts or claim user counts.
+
+### Added
+- One-line install for any website: `<script src="https://your-server/widget.js" data-site="SITECODE" defer></script>`. No npm, no React.
+- Works when imported from Next.js server components (`"use client"` is included).
+- Text on buttons switches to black when `primaryColor` is light.
+- `setUser({ id })` is enough for `ReferralWidget` too; `referrerIdentity` is optional.
+- `onFormSubmit` receives the visitor's `email`.
+
+### Changed
+- Redesigned referral popup, floating buttons, feedback form and messages, for phones and dark themes too.
+- Every button now has clear hover, pressed, disabled and sending states, and is finger-sized on touch screens.
+- The feedback modal asks for the message first and the email last. On phones the attachment buttons share one row.
+- Inline ratings show the submit button once something is picked.
+- Error, success and placeholder text is readable on dark themes.
+- Errors and warnings are kept in the published build. A wrong setup used to fail silently.
+- Screenshots use a built-in engine instead of `html2canvas-pro` (about 5 KB instead of 52 KB gzipped, loaded on first use). The browser draws the picture itself, so gradients, background images, web fonts, filters, shadow DOM, sticky headers and scrolled areas come out as they look on screen.
+- An element screenshot shows what is really behind the element instead of a guessed background color.
+- Text typed into fields now appears in screenshots. Passwords, card fields and one-time codes are masked.
+- Hide something from screenshots with `data-roastnest-ignore`. `data-html2canvas-ignore` still works.
+
+### Fixed
+- `ReferralWidget` asked the server for a link, and logged an error, when nobody was signed in. It now waits for a user.
+- An identity set as soon as the page loaded was dropped.
+- `ReferralWidget` reloaded, and its popup closed, whenever the parent re-rendered with an inline `referrerIdentity`.
+- `ReferralWidget` ignored the provider's `theme`, `popupWidth` and `backdropColor`.
+- Feedback sent before the screenshots were ready failed or lost them. Sending now waits, and feedback is no longer lost when a page can't be captured.
+- Picking an element could also press it. Disabled buttons can be picked too, touch screens can scroll while picking, and Esc cancels.
+- A failed self-hosted submission left the form without any message, or stuck on "Submitting…".
+- Someone else's saved identity could be sent on a shared computer after `setUser`.
+- Copying the referral link works on `http://` pages.
+- Every popup closes with Esc, keeps keyboard focus inside and returns it afterwards. The 1–10 rating popup no longer looks as if "1" was chosen.
+- The invisible message area no longer blocks clicks in a corner of the page.
+- Referral events queued while others were being resent were lost, and rejected ones were resent for no reason.
+- The screen stayed shared when a recording failed to start.
+- A page's own `button` styles no longer break the floating buttons.
+- Referral codes in the URL (`?ref=CODE`) are picked up on every page under `RoastnestProvider` in cloud mode. Before, they were lost unless `ReferralWidget` was on the landing page and had a signed-in user.
+- `useReferral()` updates once referral data is ready, instead of only reading it on mount.
+
+### Known limits
+- Cross-origin images without CORS headers, and iframes, appear as grey boxes.
+- A `Content-Security-Policy` must allow `img-src data:` and `connect-src` to your server.
+
 ## [1.3.0] - 2026-09-13
 
 ### Added
